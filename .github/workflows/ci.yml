@@ -52,5 +52,5 @@ jobs:
       - name: Demo 站构建校验
         if: hashFiles('demo/package.json') != ''
         env:
-          VITE_PAGES_BASE: /tilo-content-kit/
+          VITE_PAGES_BASE: /content-kit/
         run: pnpm --filter @tilo-ui/content-kit-docs build

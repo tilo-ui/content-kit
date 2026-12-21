@@ -300,6 +300,67 @@
   flex-shrink: 0;
 }
 
+/* 按类别折叠菜单组（ToolbarMenuGroup）：触发器常显，菜单面板 fixed 定位避开 overflow 裁剪 */
+.tk-toolbar-menu-group {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.tk-toolbar-menu-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tk-text-body);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  box-sizing: border-box;
+}
+
+.tk-toolbar-menu-trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tk-text-muted) 15%, transparent);
+  color: var(--tk-text-main);
+}
+
+.tk-toolbar-menu-trigger:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* 右下角折叠角标，指示该按钮为可展开菜单 */
+.tk-toolbar-menu-chevron {
+  position: absolute;
+  right: 2px;
+  bottom: 3px;
+  opacity: 0.55;
+}
+
+.tk-toolbar-menu-popover {
+  position: fixed;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: var(--tk-card);
+  border: 1px solid var(--tk-border);
+  border-radius: var(--tk-radius-block);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+}
+
+/* 关闭态：菜单项常驻 DOM 但隐藏，保证宿主 data-testid 选择器与变体隐藏仍生效 */
+.tk-toolbar-menu-popover[hidden] {
+  display: none;
+}
+
 .tk-toolbar-extra {
   margin-left: auto;
   display: flex;
@@ -456,3 +517,210 @@
   background: color-mix(in srgb, var(--tk-text-muted) 20%, transparent);
 }
 
+
+/* ── 语音输入（VoiceInputButton）────────────────────────────────────────── */
+.tk-editor-box--voice-input {
+  position: relative;
+}
+
+/* 为右下角悬浮语音按钮预留安全区，避免最后一行正文被按钮/浮层遮挡 */
+.tk-editor-box--voice-input .tk-editor-area {
+  padding-bottom: 48px;
+}
+
+.tk-voice-input {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+}
+
+/* 展示底栏时，语音按钮上移到页脚上方 */
+.tk-editor-box--with-footer .tk-voice-input {
+  bottom: 40px;
+}
+
+.tk-voice-input__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--tk-border);
+  border-radius: 999px;
+  background: var(--tk-card);
+  color: var(--tk-text-main);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tk-voice-input__trigger:hover:not(:disabled) {
+  border-color: var(--tk-tertiary);
+  color: var(--tk-tertiary);
+}
+
+.tk-voice-input__trigger:focus-visible {
+  outline: 2px solid var(--tk-tertiary);
+  outline-offset: 2px;
+}
+
+.tk-voice-input__trigger--recording {
+  border-color: #ef4444;
+  background: #ef4444;
+  color: #ffffff;
+  animation: tk-voice-breathe 1.4s ease-in-out infinite;
+}
+
+.tk-voice-input__trigger--recording:hover:not(:disabled) {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.tk-voice-input__trigger:disabled {
+  cursor: not-allowed;
+  border-color: var(--tk-border);
+  background: var(--tk-surface-low);
+  color: var(--tk-text-muted);
+  box-shadow: none;
+}
+
+.tk-voice-input__panel {
+  box-sizing: border-box;
+  width: 300px;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--tk-border);
+  border-radius: var(--tk-radius-block);
+  background: var(--tk-card);
+  color: var(--tk-text-main);
+  box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.18), 0 4px 10px -6px rgba(15, 23, 42, 0.12);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  user-select: none;
+}
+
+.tk-voice-input__panel--error {
+  border-color: #fca5a5;
+}
+
+.tk-voice-input__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tk-text-muted);
+  font-size: 11px;
+}
+
+.tk-voice-input__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ef4444;
+  animation: tk-voice-dot 1.2s ease-in-out infinite;
+}
+
+.tk-voice-input__label {
+  font-weight: 600;
+  color: var(--tk-text-main);
+}
+
+.tk-voice-input__panel--error .tk-voice-input__label {
+  color: #dc2626;
+}
+
+.tk-voice-input__timer {
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-voice-input__cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--tk-radius-chip);
+  background: transparent;
+  color: var(--tk-text-muted);
+  cursor: pointer;
+}
+
+.tk-voice-input__cancel:hover {
+  background: var(--tk-surface-low);
+  color: var(--tk-text-main);
+}
+
+.tk-voice-input__text {
+  max-height: 120px;
+  margin-top: 6px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--tk-text-body);
+}
+
+.tk-voice-input__text[data-empty='true'] {
+  color: var(--tk-text-muted);
+}
+
+.tk-voice-input__error {
+  margin-top: 6px;
+  word-break: break-word;
+  color: #dc2626;
+}
+
+.tk-voice-input__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 999px;
+  animation: tk-voice-spin 0.8s linear infinite;
+}
+
+@keyframes tk-voice-dot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.6);
+    opacity: 0.45;
+  }
+}
+
+@keyframes tk-voice-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+  }
+}
+
+@keyframes tk-voice-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-voice-input__trigger--recording,
+  .tk-voice-input__dot,
+  .tk-voice-input__spinner {
+    animation: none;
+  }
+}

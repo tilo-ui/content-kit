@@ -7,9 +7,18 @@
 export { CONTENT_KIT_VERSION } from '../version';
 
 export { RichEditor, type RichEditorProps } from './RichEditor';
-export { EditorToolbar, type EditorToolbarProps } from './EditorToolbar';
+export { EditorToolbar, type EditorToolbarProps, type EditorToolbarItem } from './EditorToolbar';
 export { TableBubbleMenu, type TableBubbleMenuProps } from './TableBubbleMenu';
 export { ColorPicker, type ColorPickerProps } from './ColorPicker';
+export {
+  VoiceInputButton,
+  type VoiceInputButtonProps,
+  type VoiceInputConfig,
+  type VoiceInputAdapter,
+  type VoiceInputHandlers,
+  type VoiceInputLabels,
+  type VoiceInputState,
+} from './VoiceInput';
 export {
   DEFAULT_TEXT_COLORS,
   DEFAULT_HIGHLIGHT_COLORS,

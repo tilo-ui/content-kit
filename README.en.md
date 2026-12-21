@@ -6,8 +6,8 @@
 [![types](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](./tsconfig.json)
 [![node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](./package.json)
 
-**Live demo:** <https://ahaufox.github.io/tilo-content-kit/>
-**Version:** `0.6.7`
+**Live demo:** <https://tilo-ui.github.io/content-kit/>
+**Version:** `0.6.11`
 
 ---
 
@@ -28,7 +28,7 @@ It was originally built for a legal-document production system, which is why it 
 | `@tilo-ui/content-kit/markdown` | One renderer for both static and incremental content (`MarkdownContent`, `StreamingMarkdown`), sharing plugins and styles so streaming and static output never drift. | peer |
 | `@tilo-ui/content-kit/mermaid` | Mermaid diagram renderer as an independent sub-entry. `mermaid` is an optional peer and is imported at runtime only when this entry is used. | `mermaid` (optional peer) |
 | `@tilo-ui/content-kit/legal` | Chinese legal-document normalization: strip a leading duplicated document title, bold standalone section headings, promote capitalized-number chapter lines. Zero dependencies. | none |
-| `@tilo-ui/content-kit/tiptap` | Rich-text editor plus a resizable table extension that persists `colwidth`. | peer |
+| `@tilo-ui/content-kit/tiptap` | Out-of-the-box rich-text editor (`RichEditor`, `EditorToolbar` with collapsible tool groups and `hiddenToolbarItems` trimming, optional voice input button) plus a resizable table extension that persists `colwidth`. | peer |
 | `@tilo-ui/content-kit/collab` | Yjs collaboration assembly with isolated undo managers and awareness; transport and auth are injected by the host. | peer |
 | `@tilo-ui/content-kit/theme` | Theme-token contract: validated tokens in, `--tk-*` CSS variables out. | none |
 | `@tilo-ui/content-kit/styles.css` | Package styles. Everything consumes `--tk-*`, so the host can override without forking. | — |
@@ -40,7 +40,7 @@ Heavy capabilities — React, Tiptap, ProseMirror, Yjs, mermaid — are optional
 ## Install
 
 ```bash
-pnpm add @tilo-ui/content-kit@0.6.7
+pnpm add @tilo-ui/content-kit@0.6.11
 ```
 
 The package is published to a public registry (`https://npm.cnb.cool/tilo-work/tilo-npm-content-kit/-/packages/`) and needs no credentials. If that registry is unreachable from your network, build from source — see [Run locally](#run-locally).
@@ -92,13 +92,38 @@ function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
 
 `StreamingMarkdown` and `MarkdownContent` render through the same remark pipeline and the same theme, so switching between static and streaming views does not change layout or behavior. Product-specific concerns — citation anchors, legal preprocessing — sit above the SDK, not inside it.
 
+### Editor toolbar and voice input
+
+`RichEditor` from `/tiptap` ships with a complete `EditorToolbar`: tool groups (text styles, headings, alignment, lists/quotes) collapse into menu buttons by default for narrow screens (`collapsibleToolbar`, default `true`), and individual buttons can be trimmed with `hiddenToolbarItems` (`EditorToolbar` accepts `hiddenItems`). Pass `collapsibleToolbar={false}` to restore the flat layout.
+
+Voice input is opt-in via `voiceInput?: VoiceInputConfig`: without it no voice DOM is rendered. The host injects a transport-agnostic `VoiceInputAdapter` (`start(handlers)`, `stop()`, `cancel()`), covering both streaming ASR (repeated `handlers.onInterim(text)`) and non-streaming ASR (a single `handlers.onFinal(text)` after `stop()`). The SDK renders the bottom-right microphone button, recording panel with timer, interim text, cancel/error states, optional `maxDurationSeconds` / `transformText`, and inserts the final transcript at the cursor position (or `insertAt: 'end'`).
+
+```tsx
+import { RichEditor, type VoiceInputAdapter } from '@tilo-ui/content-kit/tiptap';
+import '@tilo-ui/content-kit/styles.css';
+
+const voiceAdapter: VoiceInputAdapter = {
+  start: (handlers) => connectYourAsr(handlers), // handlers.onInterim / onFinal / onError
+  stop: () => stopYourAsr(),
+  cancel: () => cancelYourAsr(),
+};
+
+<RichEditor
+  value={markdown}
+  onChange={setMarkdown}
+  collapsibleToolbar
+  hiddenToolbarItems={['strike', 'code']}
+  voiceInput={{ adapter: voiceAdapter }}
+/>;
+```
+
 ## Run locally
 
 Requires Node ≥ 22 and pnpm ≥ 10 (the repo pins `pnpm@10.27.0`).
 
 ```bash
-git clone https://github.com/ahaufox/tilo-content-kit.git
-cd tilo-content-kit
+git clone https://github.com/tilo-ui/content-kit.git
+cd content-kit
 pnpm install
 pnpm build        # tsup, ESM + CJS + type declarations
 pnpm test         # vitest, jsdom
@@ -118,7 +143,7 @@ The demo is a Vite + React app under `demo/`, declared as a workspace package (`
 
 ### For reviewers
 
-- The hosted demo (<https://ahaufox.github.io/tilo-content-kit/>) is public and needs no login or credentials. It is the primary surface to evaluate.
+- The hosted demo (<https://tilo-ui.github.io/content-kit/>) is public and needs no login or credentials. It is the primary surface to evaluate.
 - Every panel on that site is interactive. The streaming section uses a locally synthesized SSE feed — no external model endpoint is called, so the demo works offline and without API keys.
 - To evaluate from source, run `pnpm install && pnpm build && pnpm test`, then `pnpm --filter @tilo-ui/content-kit-docs dev`.
 - The npm registry linked above is hosted outside GitHub. If it does not resolve from your region, use the source build instead; nothing in the evaluation depends on the registry.

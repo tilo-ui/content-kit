@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:3c13ff86f64a40ce -->
+<!-- 类型摘要 sha256:5d4380e1a23620c2 -->
 
 ## 运行时导出符号
 
@@ -18,6 +18,7 @@
 - `TABLE_COLUMN_CLICK_EVENT`
 - `TableBubbleMenu`
 - `USER_TABLE_RESIZE_ORIGIN`
+- `VoiceInputButton`
 - `createDefaultEditorExtensions`
 - `resolveHandleTarget`
 
@@ -25,7 +26,7 @@
 
 ```ts
 export { C as CONTENT_KIT_VERSION } from './version.js';
-export { ColorOption, ColorPicker, ColorPickerProps, DEFAULT_HIGHLIGHT_COLORS, DEFAULT_TEXT_COLORS, DefaultEditorExtensionsOptions, EditorToolbar, EditorToolbarProps, ResizableTable, ResizableTableCell, ResizableTableHeader, RichEditor, RichEditorProps, TABLE_COLUMN_CLICK_EVENT, TableBubbleMenu, TableBubbleMenuProps, TableColumnClickDetail, createDefaultEditorExtensions, resolveHandleTarget } from './compat-editor.js';
+export { ColorOption, ColorPicker, ColorPickerProps, DEFAULT_HIGHLIGHT_COLORS, DEFAULT_TEXT_COLORS, DefaultEditorExtensionsOptions, EditorToolbar, EditorToolbarProps, ResizableTable, ResizableTableCell, ResizableTableHeader, RichEditor, RichEditorProps, TABLE_COLUMN_CLICK_EVENT, TableBubbleMenu, TableBubbleMenuProps, TableColumnClickDetail, VoiceInputAdapter, VoiceInputButton, VoiceInputButtonProps, VoiceInputConfig, VoiceInputHandlers, VoiceInputLabels, VoiceInputState, createDefaultEditorExtensions, resolveHandleTarget } from './compat-editor.js';
 export { U as USER_TABLE_RESIZE_ORIGIN } from './origins.js';
 import '@tiptap/core';
 import '@tiptap/extension-table';
@@ -36,7 +37,7 @@ import '@tiptap/extension-text-align';
 import '@tiptap/extension-placeholder';
 import '@tiptap/starter-kit';
 
-export { ColorPicker, DEFAULT_HIGHLIGHT_COLORS, DEFAULT_TEXT_COLORS, EditorToolbar, ResizableTable, ResizableTableCell, ResizableTableHeader, RichEditor, TABLE_COLUMN_CLICK_EVENT, TableBubbleMenu, createDefaultEditorExtensions, resolveHandleTarget } from './chunk.js';
+export { ColorPicker, DEFAULT_HIGHLIGHT_COLORS, DEFAULT_TEXT_COLORS, EditorToolbar, ResizableTable, ResizableTableCell, ResizableTableHeader, RichEditor, TABLE_COLUMN_CLICK_EVENT, TableBubbleMenu, VoiceInputButton, createDefaultEditorExtensions, resolveHandleTarget } from './chunk.js';
 export { USER_TABLE_RESIZE_ORIGIN } from './chunk.js';
 import './chunk.js';
 import './chunk.js';

@@ -30,7 +30,7 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 | /convert | Markdown ⇄ HTML | ensureHtml / htmlToMarkdown |
 | /content | 形态判定与清洗 | sanitizeHtml / isMarkdown |
 | /legal | 中文公文归一化 | normalizeLegalMarkdown |
-| /editor | Tiptap 编辑器 | RichEditor |
+| /tiptap | 富文本编辑器与工具栏 | RichEditor / EditorToolbar / VoiceInputButton |
 | /collab | Yjs 协同与撤销隔离 | createIsolatedUndoManagers |
 | /theme | 主题 token 校验 | themeStyle |
 
@@ -50,6 +50,32 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 
 > 未闭合链接只保留标签文本，不暴露半截 URL；等 hasNextChunk 变 false 才是最终态。<cite index="1" source="CHANGELOG">行为变更</cite>
 
+## 编辑器：折叠工具栏与语音输入
+
+RichEditor 自带完整格式工具栏：文字样式、标题层级、对齐方式、列表与引用按类别折叠为单个菜单按钮，窄屏不再挤压正文；传 collapsibleToolbar={false} 可恢复全量平铺，hiddenToolbarItems 可按按钮裁剪，组内按钮裁空时自动收起该组与多余分割线。
+
+右下角语音输入按需启用：不传 voiceInput 时不渲染任何语音 DOM；传入宿主注入的 VoiceInputAdapter 后，同一套契约同时覆盖流式（多次 onInterim 实时出字）与非流式（stop 后一次性 onFinal）ASR 接口。
+
+\`\`\`tsx
+import { RichEditor, type VoiceInputAdapter } from '@tilo-ui/content-kit/tiptap';
+
+const voiceAdapter: VoiceInputAdapter = {
+  start: (handlers) => connectAsr(handlers), // onInterim / onFinal / onError
+  stop: () => stopAsr(),
+  cancel: () => cancelAsr(),
+};
+
+<RichEditor
+  value={markdown}
+  onChange={setMarkdown}
+  collapsibleToolbar
+  hiddenToolbarItems={['strike', 'code']}
+  voiceInput={{ adapter: voiceAdapter }}
+/>
+\`\`\`
+
+> 识别期间浮层实时展示状态、计时与中间文本，支持取消、错误提示与 maxDurationSeconds 最长时长保护；停止后最终文本插入启动时的光标位置，多行结果按段落单事务插入。下方「富文本编辑器」演示用 Mock 适配器模拟流式与非流式两种接口。
+
 ## 表格调整与单元格合并
 
 下面这张表可以直接改：拖动列边把手调整列宽；拖选相邻单元格会高亮，可直接合并，跨行或跨列单元格也可以拆回。表格数据是演示用的费用明细。
@@ -61,7 +87,7 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 - **转换**：ensureHtml 把 Markdown 转成可粘贴的 HTML，htmlToMarkdown 反向回读；
 - **清洗**：sanitizeHtml 只保留白名单标签，脚本、iframe 与 on* 事件全部剥离；
 - **法律**：normalizeLegalMarkdown 把「一、」「（一）」收成统一层级，不做法律业务可整块跳过；
-- **编辑器**：RichEditor 内置工具栏、表格列宽拖拽与 Markdown 回写，合并/拆分由 Tiptap 命令驱动；
+- **编辑器**：RichEditor 内置工具栏（默认按类别折叠，可 hiddenToolbarItems 裁剪）、表格气泡菜单、列宽拖拽与 Markdown 回写，右下角支持按需启用语音输入；
 - **协同**：createIsolatedUndoManagers 把人机撤销分开，AI 改写可独立回退；
 - **主题**：themeStyle 先校验 token 再注入 CSS 变量，换肤不重建样式表。
 

@@ -30,6 +30,22 @@ describe('RichEditor', () => {
     expect(screen.queryByTestId('editor-toolbar')).toBeNull();
   });
 
+  it('hiddenToolbarItems 裁剪指定工具栏按钮', () => {
+    render(
+      <RichEditor
+        value="内容"
+        hiddenToolbarItems={['code', 'color-text', 'color-highlight', 'table']}
+      />,
+    );
+
+    expect(screen.queryByTestId('toolbar-btn-code')).toBeNull();
+    expect(screen.queryByTitle('文字颜色')).toBeNull();
+    expect(screen.queryByTitle('文本高亮')).toBeNull();
+    expect(screen.queryByTestId('toolbar-btn-table')).toBeNull();
+    expect(screen.getByTestId('toolbar-btn-bold')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-btn-hr')).toBeTruthy();
+  });
+
   it('拦截 Ctrl+S / Cmd+S 触发 onSaveShortcut', () => {
     const onSave = vi.fn();
     render(<RichEditor value="文书初稿" onSaveShortcut={onSave} />);

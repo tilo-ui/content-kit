@@ -6,8 +6,8 @@ blank_issues_enabled: true
 
 contact_links:
   - name: 📖 在线文档站
-    url: https://ahaufox.github.io/tilo-content-kit/
+    url: https://tilo-ui.github.io/content-kit/
     about: 组件用法、API 说明与 Demo 演示
   - name: 💬 项目 README
-    url: https://github.com/ahaufox/tilo-content-kit#readme
+    url: https://github.com/tilo-ui/content-kit#readme
     about: 安装方式、快速上手与模块总览

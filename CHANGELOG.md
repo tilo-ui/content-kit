@@ -8,6 +8,29 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.6.12] - 2026-12-21
+
+### 修复
+
+- **折叠工具栏菜单面板改用 Portal 挂载，修复弹窗内定位偏移**（`/editor`）：`ToolbarMenuGroup` 菜单面板通过 `createPortal` 挂载到 `document.body`，避免宿主祖先存在 `translate` / `transform`（如居中弹窗 `-translate-x-1/2 -translate-y-1/2`）时 `position: fixed` 以该祖先为包含块，导致菜单弹出位置偏移到内容区中间的问题。
+
+## [0.6.11] - 2026-12-21
+
+### 增强
+
+- **编辑器工具栏按类别折叠，适配窄屏**（`/editor` + `/tiptap`）：
+  - `EditorToolbar` 新增 `collapsible`（默认 `true`）：文字样式（加粗/斜体/删除线/行内代码）、标题层级（H1–H3）、对齐方式（左/中/右）、列表与引用（无序/有序/引用块）各折叠为单个触发按钮，点击向下展开菜单选择具体操作，工具栏整体宽度显著收窄；
+  - 折叠菜单项常驻工具栏 DOM（关闭时 `hidden`），基于 `data-testid` 的宿主选择器与容器级变体隐藏逻辑不受影响；菜单面板 fixed 定位避开工具栏 overflow 裁剪，点击菜单项执行后自动收起，外部点击 / Esc / 滚动自动收起或重定位；
+  - 触发器图标随当前态切换（如当前对齐方式、当前标题层级），任一项激活时触发器同步高亮；传 `collapsible={false}` 恢复全量平铺按钮；`RichEditor` 同步透传 `collapsibleToolbar`。
+- **顶部工具栏支持按按钮裁剪**（`/editor`）：
+  - `EditorToolbar` 新增 `hiddenItems`（`EditorToolbarItem[]`，键名与按钮 `data-testid` 后缀一致：`bold` / `italic` / `strike` / `code` / `color-text` / `color-highlight` / `h1`–`h3` / `align-left` / `align-center` / `align-right` / `bullet` / `ordered` / `blockquote` / `table` / `hr` / `undo` / `redo`），被裁剪的按钮不再渲染；
+  - 折叠与平铺两种模式均生效：组内按钮全部裁剪时不渲染该组（含折叠触发器），分割线仅在相邻可见功能段之间渲染，不出现空段或连续分割线；
+  - `RichEditor` 新增 `hiddenToolbarItems` 透传，`/editor` 导出 `EditorToolbarItem` 类型。
+- **编辑器右下角语音输入按钮（按需启用，流式 / 非流式统一契约）**（`/editor` + `/tiptap`）：
+  - `RichEditor` 新增可选 `voiceInput?: VoiceInputConfig`，不传时不渲染任何语音 DOM；传入后在编辑器右下角（有页脚时自动上移）显示语音输入启动按钮，`/editor` 同步导出 `VoiceInputButton` 与相关类型；
+  - `VoiceInputAdapter`（`start(handlers)` / `stop()` / `cancel()`）由宿主注入，同一契约支持流式（多次 `onInterim` 实时出字）与非流式（`stop()` 后一次性 `onFinal`）ASR 接口；
+  - 录音期间浮层实时展示中间文本与计时，支持取消、错误提示、`maxDurationSeconds` 最长时长保护与 `transformText` 结果后处理；最终文本在启动时的光标/选区处插入（聚焦过且选区在文首时仍按光标插入，从未聚焦默认追加到文末；可用 `insertAt: 'end'` 固定文末），多行结果按段落单事务插入，一次撤销可回退。
+
 ## [0.6.10] - 2026-12-18
 
 ### 修复与增强

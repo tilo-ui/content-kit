@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 const SECTIONS = [
   { id: 'top', label: '概览' },
   { id: 'demo', label: '综合演示' },
+  { id: 'tiptap', label: '富文本编辑器' },
   { id: 'mermaid', label: 'Mermaid 图表' },
   { id: 'start', label: '开发接入' },
   { id: 'docs', label: '使用文档' },

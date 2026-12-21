@@ -38,6 +38,16 @@ export {
 } from '../editor/ColorPicker';
 
 export {
+  VoiceInputButton,
+  type VoiceInputButtonProps,
+  type VoiceInputConfig,
+  type VoiceInputAdapter,
+  type VoiceInputHandlers,
+  type VoiceInputLabels,
+  type VoiceInputState,
+} from '../editor/VoiceInput';
+
+export {
   DEFAULT_TEXT_COLORS,
   DEFAULT_HIGHLIGHT_COLORS,
   type ColorOption,

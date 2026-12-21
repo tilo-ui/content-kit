@@ -1,7 +1,7 @@
 name: 部署文档 / Demo 站到 GitHub Pages
 
 # 站点源码在 demo/（docs/ 只放说明文档，不放可运行代码）。
-# 构建 demo/ 根工程，产物 demo/dist 发布到 https://ahaufox.github.io/tilo-content-kit/。
+# 构建 demo/ 根工程，产物 demo/dist 发布到 https://tilo-ui.github.io/content-kit/。
 # 仅 GitHub 侧执行：CNB 镜像仓不部署 Pages，避免两处发布产物互相覆盖。
 # 前置条件：仓库 Settings → Pages → Build and deployment → Source 选 GitHub Actions。
 on:
@@ -59,7 +59,7 @@ jobs:
       - name: 构建 Demo 站（注入 Pages 子路径 base）
         run: pnpm --filter @tilo-ui/content-kit-docs build
         env:
-          VITE_PAGES_BASE: /tilo-content-kit/
+          VITE_PAGES_BASE: /content-kit/
 
       - name: 配置 Pages
         uses: actions/configure-pages@v5

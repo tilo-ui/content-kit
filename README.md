@@ -5,11 +5,11 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![types](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](../../issues)
-[![docs](https://img.shields.io/badge/docs-在线文档与Demo-d4a017.svg)](https://ahaufox.github.io/tilo-content-kit/)
+[![docs](https://img.shields.io/badge/docs-在线文档与Demo-d4a017.svg)](https://tilo-ui.github.io/content-kit/)
 
-📖 **在线文档与交互式 Demo**：<https://ahaufox.github.io/tilo-content-kit/>（含 SSE 流式渲染实时演示，文档站本身即由本 SDK 渲染）
+📖 **在线文档与交互式 Demo**：<https://tilo-ui.github.io/content-kit/>（含 SSE 流式渲染实时演示，文档站本身即由本 SDK 渲染）
 
-🔗 **源码双端托管**：[GitHub](https://github.com/ahaufox/tilo-content-kit) · [CNB](https://cnb.cool/tilo-work/tilo-content-kit) —— 同一份提交，GitHub 侧为镜像与 Pages 部署源，CNB 侧为主开发仓（Issue / PR 均可提）。
+🔗 **源码双端托管**：[GitHub](https://github.com/tilo-ui/content-kit) · [CNB](https://cnb.cool/tilo-work/tilo-content-kit) —— 同一份提交，GitHub 侧为镜像与 Pages 部署源，CNB 侧为主开发仓（Issue / PR 均可提）。
 
 一套**按需引入、零捆绑**的前端内容能力库：你只取自己要的那一块，其余不会进包。它脱胎于真实的法律文书生产系统，**核心面向 AI Agent 相关前端**——尤其擅长对接后端 SSE 流式输出，边收边渲染，把 token 流实时变成可用内容。核心层与具体产品解耦，也可独立用于任何需要富内容渲染 / 编辑的场景。
 
@@ -18,6 +18,8 @@
 - 🧩 **多入口、按需引入**：`/content` `/convert` `/legal` `/markdown` `/mermaid` `/tiptap` `/collab` `/theme`，各入口彼此独立。
 - 🌊 **SSE 流式 Markdown 渲染**：为 AI Agent 后端的 SSE 输出而生，静态与增量（流式）渲染同源，边收边渲染，零闪烁。
 - 🔁 **HTML ⇄ Markdown 双向转换**：`marked` + `turndown` 只在真正需要时引入。
+- 🧰 **开箱即用的富文本编辑器**：`RichEditor` + `EditorToolbar` 内置格式工具栏（默认按类别折叠为菜单，可 `hiddenToolbarItems` 按项裁剪）、表格气泡菜单、`ResizableTable` 列宽持久化与 Markdown 双向回写。
+- 🎙 **编辑器语音输入**：`RichEditor` 右下角按需启用，宿主注入流式/非流式 ASR 适配器，实时展示中间文本并写入编辑器。
 - 📐 **Tiptap 表格扩展**：可持久化列宽 + 工具，不止于默认表格。
 - 🤝 **Yjs 协同基座**：隔离撤销栈、awareness；连接与鉴权由宿主注入。
 - 🎨 **主题 token 契约**：后端下发变量 → 校验 → 内联为 `--tk-*` CSS 变量，宿主一键换肤。
@@ -57,7 +59,7 @@ const { style } = themeStyle(profile.tokens);
 | `/legal` | 中国法律文书域规则（零依赖） |
 | `/markdown` | 统一 Markdown 渲染（静态 / 流式同源） |
 | `/mermaid` | Mermaid 图表渲染（独立子入口，运行时动态加载 mermaid） |
-| `/tiptap` | Tiptap 扩展（可持久化列宽表格） |
+| `/tiptap` | 富文本编辑器基座（`RichEditor` / `EditorToolbar` / `ResizableTable` / `VoiceInputButton`）与可持久化列宽表格扩展 |
 | `/collab` | Yjs 协同装配（撤销隔离、awareness） |
 | `/theme` | 主题 token 契约（`themeStyle()`） |
 | `styles.css` | 随包样式，全部消费 `--tk-*`，宿主可覆盖 |
@@ -102,6 +104,60 @@ function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
 - 白名单自定义标签用 `customTags` + `customTagComponents`（如 `<think>`），非白名单标签保持纯文本；`disableDefaultStyles` 可按 `table / ul / ol / pre / blockquote` 关闭默认样式。
 - 业务专属逻辑（引用锚点、法律归一化预处理）由宿主在二者之上叠加，SDK 不内嵌产品规则。
 
+## 🧰 富文本编辑器
+
+`/tiptap`（`/editor` 为兼容别名）导出开箱即用的 `RichEditor` 与 `EditorToolbar`：受控 `value` / `onChange` 双向同步 Markdown，内置文字颜色、高亮、标题、对齐、列表、引用、表格与撤销/重做。
+
+- **工具栏按类别折叠**：`EditorToolbar` 默认 `collapsible: true`，文字样式、标题、对齐、列表与引用各折叠为单个菜单按钮，窄屏不再挤压正文；传 `collapsibleToolbar={false}`（或 `EditorToolbar` 的 `collapsible={false}`）恢复全量平铺按钮。
+- **按项裁剪**：`hiddenToolbarItems`（`EditorToolbar` 为 `hiddenItems`）接收按钮键名（如 `'strike'`、`'code'`、`'table'`），被裁剪按钮不渲染；组内裁空时自动收起该组与多余分割线。
+- **响应式与附件能力**：`multilineToolbar` 在单行平滑横滚与多行语义组折行之间切换；`extraToolbarActions` 常驻业务插槽；`showTableBubbleMenu` 控制表格浮动菜单；`ResizableTable` 拖拽列宽写回 `colwidth`。
+
+```tsx
+import { RichEditor } from '@tilo-ui/content-kit/tiptap';
+
+<RichEditor
+  value={markdown}
+  onChange={setMarkdown}
+  collapsibleToolbar
+  hiddenToolbarItems={['strike', 'code']}
+  placeholder="在此输入或编辑内容..."
+/>;
+```
+
+## 🎙 编辑器语音输入
+
+`RichEditor` 内置可选的右下角语音输入按钮（`voiceInput`，按需启用）：SDK 负责按钮交互、状态机、内容浮层与结果插入，麦克风采集与识别协议由宿主通过 `VoiceInputAdapter` 注入，**流式与非流式接口共用同一份契约**。`/tiptap` 与 `/editor` 同步导出 `VoiceInputButton` 及相关类型。
+
+```tsx
+import { useMemo, useRef } from 'react';
+import { RichEditor, type VoiceInputAdapter, type VoiceInputHandlers } from '@tilo-ui/content-kit/tiptap';
+
+function VoiceEditor({ value, onChange }: { value: string; onChange: (md: string) => void }) {
+  const handlersRef = useRef<VoiceInputHandlers | null>(null);
+
+  const adapter = useMemo<VoiceInputAdapter>(() => ({
+    start: (handlers) => {
+      handlersRef.current = handlers;
+      // 流式：在连接回调里持续调用 handlers.onInterim(累计文本)
+      // 非流式：无需 onInterim，停止后一次性 onFinal(最终文本)
+      return startYourAsrSession({
+        onInterim: (text) => handlers.onInterim(text),
+        onFinal: (text) => handlers.onFinal(text),
+        onError: (err) => handlers.onError(err),
+      });
+    },
+    stop: () => stopYourAsrSession(),
+    cancel: () => cancelYourAsrSession(),
+  }), []);
+
+  return <RichEditor value={value} onChange={onChange} voiceInput={{ adapter }} />;
+}
+```
+
+- **流式接口**：`start` 后多次 `handlers.onInterim(累计文本)` 实时刷新浮层内容，停止后由 `handlers.onFinal(最终文本)` 写入编辑器；**非流式接口**：用户停止时 `stop()` 发起一次性转写，完成后 `onFinal` 即可。
+- `voiceInput` 可选配置：`insertAt: 'cursor' | 'end'`（默认光标/选区处；从未聚焦时自动追加到文末）、`transformText`（插入前清洗）、`maxDurationSeconds`（最长录音时长，到时自动停止）、`labels`（文案覆盖）、`disabled`（单独禁用按钮）。
+- 交互与状态：点击右下角按钮开始/停止录音，浮层实时展示状态、计时与中间文本，右上角可取消；错误或空结果会提示并自动复位，不污染原正文。
+
 ## 🧜 Mermaid 图表
 
 `/mermaid` 是独立子入口，不进入 `/markdown` 的默认模块图。宿主需自行安装 `mermaid@11`（optional peer），并在 `/markdown` 的 `code` 渲染器里显式替换为 `MermaidDiagram`：
@@ -142,7 +198,9 @@ const components = {
 
 ```bash
 # GitHub 镜像 / CNB 主仓任选其一
-git clone https://github.com/ahaufox/tilo-content-kit.git
+git clone https://github.com/tilo-ui/content-kit.git
+cd content-kit
+# 或 CNB 主仓
 git clone https://cnb.cool/tilo-work/tilo-content-kit.git
 cd tilo-content-kit
 pnpm install
@@ -156,6 +214,7 @@ pnpm typecheck
 - 公共 API 入口以 `package.json` 的 `exports` 为准；构建和 `api/*.api.md` 快照覆盖共用入口解析，`pnpm api:check` 同时校验 API 漂移、缺失/过期快照。新增入口自动进入构建和快照门禁；有意变更先 `pnpm api:update` 并复核 `git diff api/`。
 - 想认领任务？关注仓库 issue（标记 `good first issue` 的更适合起步），或来讨论设计。
 - 提交前请阅读 `CONTRIBUTING.md` 与行为准则，保持 PR 小而聚焦。
+- 自动发布：推送 `v*` Tag（如 `v0.6.11`，须与 `package.json` 版本一致且 `CHANGELOG.md` 存在对应版本段落）时，GitHub Actions 执行 `build / typecheck / test / api:check` 门禁并发布到 GitHub Packages（`https://npm.pkg.github.com`）；也支持在 Actions 页面手动触发。首次发布前需保证 GitHub 仓库所属账号/组织与包 scope 一致（如组织 `tilo-ui`），并在 Packages 设置中配置包可见性（公开包需设为 Public）。
 
 ## 🗺️ 范围
 

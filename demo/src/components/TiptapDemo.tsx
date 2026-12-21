@@ -1,16 +1,17 @@
 /**
- * TiptapDemo — /editor 与 /tiptap 入口演示：开箱即用的 RichEditor 与 EditorToolbar
+ * TiptapDemo — /tiptap 入口演示（/editor 为兼容别名）：开箱即用的 RichEditor 与 EditorToolbar
  *
  * 演示全套标准能力：
- *   1. 顶部标准 EditorToolbar（文本格式、文字颜色标红/换色、文本高亮、标题、对齐、列表、表格控制）；
+ *   1. 顶部标准 EditorToolbar（默认按类别折叠为菜单按钮，可切平铺；支持 hiddenToolbarItems 裁剪）；
  *   2. 超宽自适应与响应式：单行平滑横滑 vs 语义组自动折行 (multiline)；
  *   3. 业务插槽 extraToolbarActions 吸附常驻展示；
  *   4. ResizableTable 可持久化列宽表格拖拽；
  *   5. 行内文字颜色（<span style="color:red">核对提醒</span>）与 Markdown 双向保真存取；
- *   6. 零外部 UI/图标库依赖，完全消费随包 --tk-* 变量。
+ *   6. 右下角语音输入按钮（流式 / 非流式 Mock 适配器）；
+ *   7. 零外部 UI/图标库依赖，完全消费随包 --tk-* 变量。
  */
-import { useState } from 'react';
-import { RichEditor } from '@tilo-ui/content-kit/editor';
+import { useMemo, useState } from 'react';
+import { RichEditor, type VoiceInputAdapter, type VoiceInputHandlers } from '@tilo-ui/content-kit/tiptap';
 import DemoCard from './DemoCard';
 import { Accordion } from './Accordion';
 import { CodeSample } from './CodeSample';
@@ -26,7 +27,9 @@ const INITIAL_MD = `### 周会待办与重要核对事项
 | 结算模块灰度扩量到 20% | 李工 | 11-14 |
 | 导出慢查询排查与优化 | 王小明 | 11-18 |
 
-拖动列边界调整表格宽度，或使用工具栏设置文字颜色、高亮与居中排版。`;
+拖动列边界调整表格宽度，或使用工具栏设置文字颜色、高亮与居中排版。
+
+点击右下角麦克风按钮可体验语音输入（Mock 适配器，流式 / 非流式可选）。`;
 
 const MERGED_TABLE_SAMPLE = `### 合并单元格核对表
 
@@ -40,12 +43,78 @@ ${buildLargeTableHtml(120, 8)}
 
 拖动列边界或点击表头，观察大表列索引与列宽是否正常。`;
 
+const VOICE_DEMO_CHUNKS = [
+  '语音输入演示：',
+  '点击右下角麦克风开始说话，',
+  '浮层会实时展示识别内容。',
+  '点击停止后，最终文本会插入光标位置。',
+];
+const VOICE_DEMO_FINAL = VOICE_DEMO_CHUNKS.join('');
+
+type VoiceDemoMode = 'off' | 'streaming' | 'non-streaming';
+
 export function TiptapDemo() {
   const [content, setContent] = useState(INITIAL_MD);
   const [multiline, setMultiline] = useState(false);
+  const [collapsible, setCollapsible] = useState(true);
   const [showBubbleMenu, setShowBubbleMenu] = useState(true);
   const [boxWidth, setBoxWidth] = useState<'full' | 'narrow' | 'tablet'>('full');
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [voiceMode, setVoiceMode] = useState<VoiceDemoMode>('off');
+
+  // 语音输入 Mock 适配器：流式逐块 onInterim，非流式停止后一次性 onFinal
+  const voiceAdapter = useMemo<VoiceInputAdapter>(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let handlers: VoiceInputHandlers | null = null;
+    let accumulated = '';
+    let cancelled = false;
+
+    const clearTimer = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const pushChunk = (index: number) => {
+      if (cancelled || !handlers) return;
+      if (index >= VOICE_DEMO_CHUNKS.length) return;
+      accumulated += VOICE_DEMO_CHUNKS[index];
+      handlers.onInterim(accumulated);
+      timer = setTimeout(() => pushChunk(index + 1), 650);
+    };
+
+    return {
+      start: (nextHandlers) => {
+        clearTimer();
+        handlers = nextHandlers;
+        accumulated = '';
+        cancelled = false;
+        if (voiceMode === 'streaming') {
+          pushChunk(0);
+        }
+      },
+      stop: () => {
+        clearTimer();
+        if (voiceMode === 'streaming') {
+          const text = accumulated || VOICE_DEMO_FINAL;
+          timer = setTimeout(() => {
+            if (!cancelled && handlers) handlers.onFinal(text);
+          }, 400);
+          return;
+        }
+        // 非流式：模拟一次上传转写请求的延迟
+        timer = setTimeout(() => {
+          if (!cancelled && handlers) handlers.onFinal(VOICE_DEMO_FINAL);
+        }, 900);
+      },
+      cancel: () => {
+        cancelled = true;
+        clearTimer();
+        handlers = null;
+      },
+    };
+  }, [voiceMode]);
 
   const resetDoc = () => {
     setContent(INITIAL_MD);
@@ -65,13 +134,15 @@ export function TiptapDemo() {
   return (
     <DemoCard
       id="tiptap"
-      entry="/editor"
+      entry="/tiptap"
       title="富文本编辑器与格式工具栏"
       description={
         <>
-          开箱即用的 <code>RichEditor</code> 与 <code>EditorToolbar</code>：内置排版、
-          文字颜色（核对提醒标红）、文本高亮、对齐与 <code>ResizableTable</code> 表格列宽持久化。
+          开箱即用的 <code>RichEditor</code> 与 <code>EditorToolbar</code>（<code>/editor</code> 为兼容别名）：
+          内置排版、文字颜色（核对提醒标红）、文本高亮、对齐与 <code>ResizableTable</code> 表格列宽持久化。
+          工具栏默认按类别折叠为菜单按钮（可切平铺，支持 <code>hiddenToolbarItems</code> 裁剪），
           支持窄屏/超宽自适应（单行平滑横滑 vs 语义组自动折行 <code>multiline</code>），
+          可按需启用右下角语音输入按钮（<code>voiceInput</code>，流式 / 非流式适配器统一契约），
           零外部图标与 UI 库绑定，纯原生内联 SVG，样式完全消费随包 <code>--tk-*</code> 变量。
         </>
       }
@@ -127,6 +198,25 @@ export function TiptapDemo() {
           </button>
         </div>
 
+        {/* 工具栏折叠模式（0.6.11 默认开启） */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>工具栏折叠:</span>
+          <button
+            className={`btn small ${collapsible ? 'primary' : 'ghost'}`}
+            onClick={() => setCollapsible(true)}
+            title="文字样式/标题/对齐/列表与引用各折叠为单个菜单按钮"
+          >
+            折叠 (默认)
+          </button>
+          <button
+            className={`btn small ${!collapsible ? 'primary' : 'ghost'}`}
+            onClick={() => setCollapsible(false)}
+            title="全量平铺展示所有格式按钮"
+          >
+            平铺
+          </button>
+        </div>
+
         {/* 表格气泡菜单参考开关 */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
           <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>表格气泡菜单:</span>
@@ -145,6 +235,31 @@ export function TiptapDemo() {
             关闭
           </button>
         </div>
+
+        {/* 语音输入模式（按需启用） */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>语音输入:</span>
+          <button
+            className={`btn small ${voiceMode === 'off' ? 'primary' : 'ghost'}`}
+            onClick={() => setVoiceMode('off')}
+          >
+            关闭
+          </button>
+          <button
+            className={`btn small ${voiceMode === 'streaming' ? 'primary' : 'ghost'}`}
+            onClick={() => setVoiceMode('streaming')}
+            title="模拟流式 ASR：录音期间多次 onInterim 实时出字"
+          >
+            流式模拟
+          </button>
+          <button
+            className={`btn small ${voiceMode === 'non-streaming' ? 'primary' : 'ghost'}`}
+            onClick={() => setVoiceMode('non-streaming')}
+            title="模拟非流式 ASR：停止后一次性 onFinal 返回"
+          >
+            非流式模拟
+          </button>
+        </div>
       </div>
 
       <div className="tiptap-box" style={{ padding: 0, ...widthStyle }}>
@@ -154,7 +269,9 @@ export function TiptapDemo() {
           placeholder="在此输入内容..."
           className="demo-rich-editor"
           multilineToolbar={multiline}
+          collapsibleToolbar={collapsible}
           showTableBubbleMenu={showBubbleMenu}
+          voiceInput={voiceMode === 'off' ? undefined : { adapter: voiceAdapter }}
           extraToolbarActions={
             <button
               type="button"
@@ -198,7 +315,7 @@ export function TiptapDemo() {
           title="代码参考"
           summary="RichEditor 与 EditorToolbar 的标准装配用法。"
         >
-          <CodeSample label="/editor" code={SNIPPETS.editor} />
+          <CodeSample label="/tiptap" code={SNIPPETS.editor} />
         </Accordion>
       </div>
     </DemoCard>

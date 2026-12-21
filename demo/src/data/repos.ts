@@ -22,9 +22,9 @@ export const REPOS: readonly RepoRef[] = [
   {
     id: 'github',
     label: 'GitHub',
-    url: 'https://github.com/ahaufox/tilo-content-kit',
-    short: 'github.com/ahaufox/tilo-content-kit',
-    blobMain: 'https://github.com/ahaufox/tilo-content-kit/blob/main',
+    url: 'https://github.com/tilo-ui/content-kit',
+    short: 'github.com/tilo-ui/content-kit',
+    blobMain: 'https://github.com/tilo-ui/content-kit/blob/main',
   },
   {
     id: 'cnb',

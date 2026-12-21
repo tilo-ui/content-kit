@@ -14,8 +14,9 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
 import { ensureHtml, htmlToMarkdown } from '../convert';
 import { createDefaultEditorExtensions, type DefaultEditorExtensionsOptions } from './defaultExtensions';
-import { EditorToolbar } from './EditorToolbar';
+import { EditorToolbar, type EditorToolbarItem } from './EditorToolbar';
 import { TableBubbleMenu } from './TableBubbleMenu';
+import { VoiceInputButton, type VoiceInputConfig } from './VoiceInput';
 import type { ColorOption } from './colors';
 
 export interface RichEditorProps {
@@ -40,6 +41,10 @@ export interface RichEditorProps {
   extensionOptions?: DefaultEditorExtensionsOptions;
   dataTestId?: string;
   multilineToolbar?: boolean;
+  /** 按项裁剪顶部工具栏按钮；整组全部裁剪时不渲染该组（含折叠触发器）及多余分割线 */
+  hiddenToolbarItems?: EditorToolbarItem[];
+  /** 工具栏是否将按类别功能组折叠为单按钮菜单（默认 true 折叠以适配窄屏，false 全量平铺） */
+  collapsibleToolbar?: boolean;
   /** 是否启用表格上下文浮动气泡菜单（光标位于表格单元格内时浮出快捷操作），默认 true，传 false 彻底关闭 */
   showTableBubbleMenu?: boolean;
   /** 高度排版模式：'full' 弹性撑满父容器 | 'auto' 随内容高度自适应 | 'fixed' 受 minHeight 约束，默认 'auto' */
@@ -56,6 +61,12 @@ export interface RichEditorProps {
   tipsText?: string;
   /** 自定义底部栏渲染函数 */
   renderFooter?: (editor: Editor) => React.ReactNode;
+  /**
+   * 右下角语音输入按钮配置（按需启用）。
+   * 不传则不渲染任何语音相关 DOM；传入后由宿主注入流式/非流式 ASR 适配器，
+   * 录音期间实时展示中间文本，结束后把最终文本插入光标处。
+   */
+  voiceInput?: VoiceInputConfig;
 }
 
 function getEditorCharCount(ed: Editor): number {
@@ -83,6 +94,8 @@ export function RichEditor({
   extensionOptions,
   dataTestId = 'tk-rich-editor',
   multilineToolbar = false,
+  hiddenToolbarItems,
+  collapsibleToolbar = true,
   showTableBubbleMenu = true,
   heightMode = 'auto',
   minHeight,
@@ -91,6 +104,7 @@ export function RichEditor({
   showFooter = false,
   tipsText,
   renderFooter,
+  voiceInput,
 }: RichEditorProps) {
   const isUpdatingFromEditorRef = useRef(false);
   const onSaveShortcutRef = useRef(onSaveShortcut);
@@ -254,6 +268,8 @@ export function RichEditor({
     heightMode === 'auto' ? 'tk-editor-box--auto' : '',
     heightMode === 'fixed' ? 'tk-editor-box--fixed' : '',
     isDragging ? 'tk-editor-box--dragging' : '',
+    voiceInput ? 'tk-editor-box--voice-input' : '',
+    showFooter ? 'tk-editor-box--with-footer' : '',
     className,
   ]
     .filter(Boolean)
@@ -288,6 +304,8 @@ export function RichEditor({
           textColors={textColors}
           highlightColors={highlightColors}
           multiline={multilineToolbar}
+          hiddenItems={hiddenToolbarItems}
+          collapsible={collapsibleToolbar}
           dataTestId={toolbarDataTestId || 'editor-toolbar'}
         />
       )}
@@ -335,6 +353,14 @@ export function RichEditor({
             </>
           )}
         </div>
+      )}
+      {voiceInput && editor && (
+        <VoiceInputButton
+          editor={editor}
+          config={voiceInput}
+          disabled={disabled}
+          dataTestId={dataTestId}
+        />
       )}
       {renderHiddenTextarea && (
         <textarea

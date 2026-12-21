@@ -97,16 +97,30 @@ const next = normalizeLegalMarkdown(source);`,
 
 const profile = profileFromDocumentTemplate(settings);
 const { style, applied, rejected } = applyProfile(profile);`,
-  editor: `import { RichEditor, EditorToolbar, TableBubbleMenu } from '@tilo-ui/content-kit/editor';
+  editor: `import {
+  RichEditor,
+  type VoiceInputAdapter,
+  type VoiceInputHandlers,
+} from '@tilo-ui/content-kit/tiptap';
 
-// 开箱即用的受控编辑器（自带 EditorToolbar、TableBubbleMenu、文字颜色标红与表格持久化）
+// 开箱即用的受控编辑器：工具栏默认按类别折叠，可按项裁剪并接入语音输入
 <RichEditor
   value={markdown}
   onChange={setMarkdown}
   placeholder="在此输入或编辑内容..."
-  showTableBubbleMenu={true} // 表格浮动上下文菜单开关（默认 true，传 false 关闭）
-  heightMode="auto"          // 高度模式：'auto' | 'full' | 'fixed'
-/>`,
+  collapsibleToolbar             // 默认 true 折叠菜单；传 false 恢复全量平铺按钮
+  hiddenToolbarItems={['strike']} // 按按钮 data-testid 后缀裁剪
+  showTableBubbleMenu={true}      // 表格浮动上下文菜单开关（默认 true）
+  heightMode="auto"               // 高度模式：'auto' | 'full' | 'fixed'
+  voiceInput={{ adapter: voiceAdapter }} // start(handlers) / stop() / cancel()
+/>
+
+// VoiceInputAdapter：流式多次 onInterim；非流式在 stop() 后一次性 onFinal
+const voiceAdapter: VoiceInputAdapter = {
+  start: (handlers: VoiceInputHandlers) => connectAsr(handlers),
+  stop: () => stopAsr(),
+  cancel: () => cancelAsr(),
+};`,
   collab: `import { computeMembers, tiloAwarenessAdapter } from '@tilo-ui/content-kit/collab';
 
 // 连接与鉴权由宿主注入；本演示使用内存 Mock provider。

@@ -1,11 +1,12 @@
 /**
  * App — 单页文档式 Demo：导航 / Hero / 综合演示 / 开发接入 / 使用文档 / 范围与边界
  *
- * 综合演示不再是一组按入口拆开的 Demo，而是一篇由 SDK 自己流式渲染的能力导览：
- * 标题、表格、代码块、提示卡、引用和链接都在推流过程中出现，读者看到的内容
- * 本身就是对八个入口的介绍。原来的能力总览、按场景接入与七入口演示不再渲染。
+ * 综合演示是一篇由 SDK 自己流式渲染的能力导览：标题、表格、代码块、
+ * 提示卡、引用和链接都在推流过程中出现；另保留「富文本编辑器（含语音输入
+ * Mock 适配器）」与「Mermaid 图表」两个交互演示，以及开发接入与使用文档。
  */
 import DemoSection from './DemoSection';
+import TiptapDemo from './components/TiptapDemo';
 import MermaidSection from './components/MermaidSection';
 import StartSection from './components/StartSection';
 import BoundsSection from './components/BoundsSection';
@@ -24,6 +25,7 @@ export function App() {
           </a>
           <nav className="nav-links">
             <a href="#demo">综合演示</a>
+            <a href="#tiptap">编辑器</a>
             <a href="#mermaid">Mermaid</a>
             <a href="#start">开发接入</a>
             <a href="#docs">文档</a>
@@ -59,6 +61,7 @@ export function App() {
           </section>
 
           <DemoSection />
+          <TiptapDemo />
           <MermaidSection />
           <StartSection />
           <DocsSection />

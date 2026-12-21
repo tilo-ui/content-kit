@@ -1,0 +1,84 @@
+name: 发布到 GitHub Packages
+
+# 推送 v* Tag（如 v0.6.11）或手动触发：质量门禁 → 发布 @tilo-ui/content-kit 到 GitHub Packages。
+#
+# 认证：使用 NODE_AUTH_TOKEN 环境变量写入运行器临时 ~/.npmrc（不落仓库）。
+#       优先使用仓库 Secret GH_PACKAGES_TOKEN（经典 PAT，write:packages），
+#       未配置时回退到仓库内置 GITHUB_TOKEN（需 packages: write 权限）。
+# 坐标：仓库位于 GitHub 组织 tilo-ui（tilo-ui/content-kit），与包 scope @tilo-ui 一致，
+#       GITHUB_TOKEN 即可发布；如改用其他账号发布，可配置 GH_PACKAGES_TOKEN（write:packages）。
+#       首次发布后如需公开访问，在仓库 Packages 设置中将包可见性改为 Public。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: content-kit-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.27.0
+
+      - name: 安装 Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 校验版本与 CHANGELOG
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "✘ Tag ${GITHUB_REF_NAME} 与 package.json 版本 ${VERSION} 不一致（期望 v${VERSION}）" >&2
+            exit 1
+          fi
+          if ! grep -qE "^## \[${VERSION}\]" CHANGELOG.md; then
+            echo "✘ CHANGELOG.md 缺少 ${VERSION} 版本段落" >&2
+            exit 1
+          fi
+          echo ">> 准备发布 @tilo-ui/content-kit@${VERSION}"
+
+      - name: 构建与质量门禁
+        run: |
+          pnpm build
+          pnpm typecheck
+          pnpm test
+          pnpm api:check
+
+      - name: 切换发布目标为 GitHub Packages
+        # package.json 的 publishConfig 默认指向 CNB 制品库；仅在运行器上临时改写，不提交
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.publishConfig = { ...(pkg.publishConfig || {}), registry: 'https://npm.pkg.github.com' };
+            delete pkg.publishConfig.access;
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+
+      - name: 发布到 GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> "$HOME/.npmrc"
+          pnpm publish --no-git-checks --registry https://npm.pkg.github.com

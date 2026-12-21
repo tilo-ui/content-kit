@@ -199,6 +199,147 @@ describe('EditorToolbar', () => {
     expect(screen.getByTestId('save-btn')).toBeTruthy();
   });
 
+  it('默认按类别折叠：四类功能组渲染为单按钮菜单，菜单项常驻 DOM（关闭时隐藏）', () => {
+    const editor = createMockEditor();
+    render(<EditorToolbar editor={editor} />);
+
+    expect(screen.getByTestId('toolbar-menu-text-style')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-menu-heading')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-menu-align')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-menu-list')).toBeTruthy();
+
+    // 菜单项常驻工具栏 DOM（保证宿主 data-testid 选择器仍可命中），但面板处于 hidden 态
+    const menu = document.getElementById('toolbar-menu-text-style-menu');
+    expect(menu).toBeTruthy();
+    expect(menu?.hasAttribute('hidden')).toBe(true);
+
+    // 点击触发器展开菜单
+    fireEvent.click(screen.getByTestId('toolbar-menu-text-style'));
+    expect(screen.getByTestId('toolbar-menu-text-style').getAttribute('aria-expanded')).toBe('true');
+    expect(menu?.hasAttribute('hidden')).toBe(false);
+
+    // 点击菜单项触发操作并自动收起
+    fireEvent.click(screen.getByTestId('toolbar-btn-bold'));
+    expect(editor.chain().focus().toggleBold().run).toHaveBeenCalled();
+    expect(screen.getByTestId('toolbar-menu-text-style').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('点击菜单外部区域自动收起菜单', () => {
+    const editor = createMockEditor();
+    render(<EditorToolbar editor={editor} />);
+
+    fireEvent.click(screen.getByTestId('toolbar-menu-heading'));
+    expect(screen.getByTestId('toolbar-menu-heading').getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.mouseDown(document.body);
+    expect(screen.getByTestId('toolbar-menu-heading').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('折叠菜单面板通过 Portal 挂载到 document.body，避免被祖先 translate/transform 偏移', () => {
+    const editor = createMockEditor();
+    render(<EditorToolbar editor={editor} />);
+
+    const menu = document.getElementById('toolbar-menu-text-style-menu');
+    expect(menu).toBeTruthy();
+    expect(menu?.parentElement).toBe(document.body);
+
+    // 展开后仍能正常执行菜单项并收起
+    fireEvent.click(screen.getByTestId('toolbar-menu-text-style'));
+    expect(menu?.hasAttribute('hidden')).toBe(false);
+    fireEvent.click(screen.getByTestId('toolbar-btn-bold'));
+    expect(editor.chain().focus().toggleBold().run).toHaveBeenCalled();
+    expect(menu?.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('collapsible={false} 时全量平铺按钮且不渲染折叠触发器', () => {
+    const editor = createMockEditor();
+    render(<EditorToolbar editor={editor} collapsible={false} />);
+
+    expect(screen.queryByTestId('toolbar-menu-text-style')).toBeNull();
+    expect(screen.queryByTestId('toolbar-menu-align')).toBeNull();
+    expect(screen.getByTestId('toolbar-btn-bold')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-btn-align-center')).toBeTruthy();
+  });
+
+  it('hiddenItems 裁剪指定按钮并自动收起空组与多余分割线（平铺模式）', () => {
+    const editor = createMockEditor();
+    const { container } = render(
+      <EditorToolbar
+        editor={editor}
+        collapsible={false}
+        hiddenItems={['code', 'color-text', 'color-highlight', 'table']}
+      />,
+    );
+
+    expect(screen.queryByTestId('toolbar-btn-code')).toBeNull();
+    expect(screen.queryByTitle('文字颜色')).toBeNull();
+    expect(screen.queryByTitle('文本高亮')).toBeNull();
+    expect(screen.queryByTestId('toolbar-btn-table')).toBeNull();
+    // 同组其余按钮保留
+    expect(screen.getByTestId('toolbar-btn-bold')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-btn-hr')).toBeTruthy();
+    // 整组隐藏后不渲染空组
+    expect(container.querySelector('[aria-label="颜色与高亮"]')).toBeNull();
+    // 可见功能段：文字样式、标题、对齐、列表、表格(仅分割线)、历史 = 6 段 → 5 条分割线
+    expect(container.querySelectorAll('.tk-toolbar-divider').length).toBe(5);
+  });
+
+  it('collapsible 模式下 hiddenItems 过滤折叠菜单项，整组裁剪时不渲染触发器', () => {
+    const editor = createMockEditor();
+    render(<EditorToolbar editor={editor} hiddenItems={['bold', 'italic', 'strike', 'code']} />);
+
+    expect(screen.queryByTestId('toolbar-menu-text-style')).toBeNull();
+    expect(screen.queryByTestId('toolbar-btn-bold')).toBeNull();
+    expect(screen.queryByTestId('toolbar-btn-code')).toBeNull();
+    expect(screen.getByTestId('toolbar-menu-heading')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-btn-h1')).toBeTruthy();
+  });
+
+  it('collapsible 模式下 hiddenItems 仅过滤组内指定菜单项', () => {
+    const editor = createMockEditor();
+    render(<EditorToolbar editor={editor} hiddenItems={['code', 'h3']} />);
+
+    expect(screen.getByTestId('toolbar-menu-text-style')).toBeTruthy();
+    expect(screen.queryByTestId('toolbar-btn-code')).toBeNull();
+    expect(screen.getByTestId('toolbar-btn-bold')).toBeTruthy();
+    expect(screen.getByTestId('toolbar-menu-heading')).toBeTruthy();
+    expect(screen.queryByTestId('toolbar-btn-h3')).toBeNull();
+    expect(screen.getByTestId('toolbar-btn-h1')).toBeTruthy();
+  });
+
+  it('全部按钮裁剪后工具栏不渲染任何按钮与分割线', () => {
+    const editor = createMockEditor();
+    const { container } = render(
+      <EditorToolbar
+        editor={editor}
+        hiddenItems={[
+          'bold',
+          'italic',
+          'strike',
+          'code',
+          'color-text',
+          'color-highlight',
+          'h1',
+          'h2',
+          'h3',
+          'align-left',
+          'align-center',
+          'align-right',
+          'bullet',
+          'ordered',
+          'blockquote',
+          'table',
+          'hr',
+          'undo',
+          'redo',
+        ]}
+      />,
+    );
+
+    expect(container.querySelectorAll('.tk-toolbar-btn').length).toBe(0);
+    expect(container.querySelectorAll('.tk-toolbar-divider').length).toBe(0);
+  });
+
   it('选区变动或事务发生时（selectionUpdate / transaction），toolbar 实时同步高亮状态', () => {
     let boldActive = false;
     let italicActive = false;

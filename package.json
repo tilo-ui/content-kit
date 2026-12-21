@@ -1,8 +1,12 @@
 {
   "name": "@tilo-ui/content-kit",
-  "version": "0.6.10",
+  "version": "0.6.12",
   "description": "Tilo 内容渲染与编辑 SDK：Markdown 静态/增量渲染、内容转换、Tiptap 扩展、Yjs 协同",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tilo-ui/content-kit.git"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"

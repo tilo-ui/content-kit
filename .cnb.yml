@@ -2,11 +2,11 @@
 #
 # 与 GitHub 侧 .github/workflows 组成双向镜像：
 #   - PR / main.push：跑与 GitHub Actions 一致的质量门禁；
-#   - push（任意分支）：把当前分支同步到 GitHub 镜像仓 ahaufox/tilo-content-kit；
+#   - push（任意分支）：把当前分支同步到 GitHub 镜像仓 tilo-ui/content-kit；
 #   - tag_push：把当前 Tag 同步到 GitHub。
 # 同步执行层统一为 scripts/ci/sync-mirror.sh，按 commit SHA 幂等跳过，避免两侧互推回环。
 #
-# 密钥：从密钥仓 github.yml 注入 GITHUB_TOKEN（需具备 ahaufox/tilo-content-kit 写权限）。
+# 密钥：从密钥仓 github.yml 注入 GITHUB_TOKEN（需具备 tilo-ui/content-kit 写权限）。
 #       env 优先于 imports，目标仓坐标由本文件的 SYNC_TARGET 固定，不使用密钥仓的 GITHUB_REPO。
 
 .content-kit-ci: &content-kit-ci
@@ -38,7 +38,7 @@
       script: |
         set -e
         if [ -f demo/package.json ]; then
-          VITE_PAGES_BASE=/tilo-content-kit/ pnpm --filter @tilo-ui/content-kit-docs build
+          VITE_PAGES_BASE=/content-kit/ pnpm --filter @tilo-ui/content-kit-docs build
         else
           echo ">> demo/ 尚未入库，跳过 Demo 站构建"
         fi
@@ -64,7 +64,7 @@
         key: "sync-to-github-${CNB_BRANCH}"
         cancel-in-progress: true
       env:
-        SYNC_TARGET: https://github.com/ahaufox/tilo-content-kit.git
+        SYNC_TARGET: https://github.com/tilo-ui/content-kit.git
         SYNC_AUTH_USER: x-access-token
       imports:
         - https://cnb.cool/tilo-work/keys/-/blob/main/github.yml
@@ -82,7 +82,7 @@ $:
       runner:
         cpus: 1
       env:
-        SYNC_TARGET: https://github.com/ahaufox/tilo-content-kit.git
+        SYNC_TARGET: https://github.com/tilo-ui/content-kit.git
         SYNC_AUTH_USER: x-access-token
       imports:
         - https://cnb.cool/tilo-work/keys/-/blob/main/github.yml
