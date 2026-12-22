@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:3478f4084f4ba444 -->
+<!-- 类型摘要 sha256:5a5292adb40b8a55 -->
 
 ## 运行时导出符号
 
@@ -15,6 +15,7 @@
 - `defaultMarkdownClassName`
 - `defaultMarkdownComponents`
 - `defaultRemarkPlugins`
+- `defaultUrlTransform`
 - `preprocessMarkdown`
 - `preprocessMarkdownTable`
 - `remarkGfm`
@@ -33,7 +34,8 @@ import { r as remarkHtmlBreaks, I as IncompleteKind, a as IncompleteRange } from
 export { p as preprocessMarkdownTable } from './table-preprocessor.js';
 import * as React from 'react';
 import React__default from 'react';
-import ReactMarkdown, { Components } from 'react-markdown';
+import ReactMarkdown, { Components, UrlTransform } from 'react-markdown';
+export { UrlTransform, defaultUrlTransform } from 'react-markdown';
 
 /**
  * remarkPlugins — /markdown 统一渲染器共享的 remark 插件组合
@@ -175,10 +177,22 @@ interface RemarkStreamingOptions {
 declare function remarkStreamingIncomplete(options: RemarkStreamingOptions): (tree: unknown) => void;
 
 type StreamingUnit = 'char' | 'sentence';
+interface StreamingSmoothOptions {
+    /** 目标排空时间窗（毫秒）：突发大块文本到达时在此窗口内自适应提速追赶，默认 150。 */
+    drainMs?: number;
+    /** 逐字释放的最大单步间隔（毫秒）：积压较少时控制最慢打字节奏，默认 6。 */
+    maxCharIntervalMs?: number;
+}
 interface UseStreamingOptions {
     unit?: StreamingUnit;
     intervalMs?: number;
     enabled?: boolean;
+    /** 启用自适应排空窗口（毫秒）；设置 drainMs 或 maxCharIntervalMs 任一项即进入自适应模式。 */
+    drainMs?: number;
+    /** 自适应模式下的最大单步间隔（毫秒）。 */
+    maxCharIntervalMs?: number;
+    /** 初始挂载时展示策略：'empty'（默认，保持兼容）或 'source'（已有静态内容不重播）。 */
+    initialDisplayed?: 'empty' | 'source';
 }
 interface UseStreamingResult {
     displayed: string;
@@ -240,8 +254,10 @@ interface MarkdownContentProps {
     disableDefaultStyles?: boolean | readonly DefaultStyleCategory[];
     /** 调试回调：只上报指标，不内置浮层。 */
     debug?: MarkdownDebugOptions;
+    /** 自定义 URL 转换与安全校验（未传时走 react-markdown 默认安全过滤，可用于放行自定义协议如 cite://）。 */
+    urlTransform?: UrlTransform;
 }
-declare function MarkdownContent({ content, className, components, remarkPlugins, preprocess, incompleteMarkdown, hasNextChunk, incompleteMarkdownComponentMap, componentsProps, customTagComponents, customTags, paragraphTag, openLinksInNewTab, disableDefaultStyles, debug, }: MarkdownContentProps): React.JSX.Element;
+declare function MarkdownContent({ content, className, components, remarkPlugins, preprocess, incompleteMarkdown, hasNextChunk, incompleteMarkdownComponentMap, componentsProps, customTagComponents, customTags, paragraphTag, openLinksInNewTab, disableDefaultStyles, debug, urlTransform, }: MarkdownContentProps): React.JSX.Element;
 
 /**
  * StreamingMarkdown — 增量/流式 Markdown 渲染容器
@@ -261,8 +277,14 @@ interface StreamingMarkdownProps extends MarkdownContentProps {
     tail?: React.ReactNode | false;
     /** 是否为加载态末块启用轻量动画；默认 false。 */
     enableAnimation?: boolean;
+    /**
+     * 自适应平滑打字机队列（默认 false，与传入 content 同步渲染）。
+     * 传 `true` 使用默认 `{ drainMs: 150, maxCharIntervalMs: 6 }`；
+     * 传对象可自定义节奏。挂载时若 `hasNextChunk` 已为 `false`，直接展示全文不触发回放。
+     */
+    smooth?: boolean | StreamingSmoothOptions;
 }
-declare function StreamingMarkdown({ isStreaming, hasNextChunk, tail, enableAnimation, incompleteMarkdown, ...rest }: StreamingMarkdownProps): React.JSX.Element;
+declare function StreamingMarkdown({ isStreaming, hasNextChunk, tail, enableAnimation, incompleteMarkdown, smooth, content, ...rest }: StreamingMarkdownProps): React.JSX.Element;
 
-export { type CustomTagComponents, type CustomTagProps, type DefaultStyleCategory, type IncompleteComponentProps, type IncompleteMarkdownComponentMap, type IncompleteMarkdownMode, MARKDOWN_PROSE_CLASSES, MarkdownContent, type MarkdownContentProps, type MarkdownDebugOptions, type MarkdownMetrics, type MarkdownPreprocessOptions, MarkdownStreamContext, type MarkdownStreamState, type StreamStatus, StreamingMarkdown, type StreamingMarkdownProps, type StreamingUnit, type UseStreamingOptions, type UseStreamingResult, applyStreamingCompletion, defaultMarkdownClassName, defaultMarkdownComponents, defaultRemarkPlugins, preprocessMarkdown, remarkHtmlBreaks, remarkStreamingIncomplete, useMarkdownStream, useStreaming };
+export { type CustomTagComponents, type CustomTagProps, type DefaultStyleCategory, type IncompleteComponentProps, type IncompleteMarkdownComponentMap, type IncompleteMarkdownMode, MARKDOWN_PROSE_CLASSES, MarkdownContent, type MarkdownContentProps, type MarkdownDebugOptions, type MarkdownMetrics, type MarkdownPreprocessOptions, MarkdownStreamContext, type MarkdownStreamState, type StreamStatus, StreamingMarkdown, type StreamingMarkdownProps, type StreamingSmoothOptions, type StreamingUnit, type UseStreamingOptions, type UseStreamingResult, applyStreamingCompletion, defaultMarkdownClassName, defaultMarkdownComponents, defaultRemarkPlugins, preprocessMarkdown, remarkHtmlBreaks, remarkStreamingIncomplete, useMarkdownStream, useStreaming };
 ```

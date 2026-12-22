@@ -101,6 +101,8 @@ function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
 
 - `StreamingMarkdown` 与静态的 `MarkdownContent` **同源渲染**：共用同一套 remark 插件与主题样式，不会因流式 / 静态切换而样式或行为漂移。
 - `hasNextChunk` 控制「还有后续分片」：`true` 时自动补全尾部未闭合的粗体 / 代码 / 表格分隔行等并显示光标，`false` 时回到静态终态；`incompleteMarkdown="placeholder"` 可把未闭合片段交给骨架组件。
+- `smooth` 可启用自适应平滑打字机队列（默认 `false`；传 `true` 或 `{ drainMs, maxCharIntervalMs }`），大块文本到达时按时间窗提速排空并保护 UTF-16 代理对；初始挂载即为静态终态（`hasNextChunk={false}`）时不触发回放。
+- `urlTransform` 透传自定义 URL 校验逻辑（可配合重导出的 `defaultUrlTransform` 放行 `cite://` 等自定义协议，其余危险协议仍按默认安全规则过滤）。
 - 白名单自定义标签用 `customTags` + `customTagComponents`（如 `<think>`），非白名单标签保持纯文本；`disableDefaultStyles` 可按 `table / ul / ol / pre / blockquote` 关闭默认样式。
 - 业务专属逻辑（引用锚点、法律归一化预处理）由宿主在二者之上叠加，SDK 不内嵌产品规则。
 

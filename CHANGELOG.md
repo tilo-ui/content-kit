@@ -8,6 +8,14 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.6.13] - 2026-12-22
+
+### 增强
+
+- **`/markdown` 支持 `urlTransform` 透传与 `defaultUrlTransform` 重导出**：`MarkdownContent` 与 `StreamingMarkdown` 新增可选 `urlTransform` prop（透传给底层 `react-markdown`），并重导出 `defaultUrlTransform` 与 `UrlTransform` 类型，便于宿主安全放行自定义协议（如 `cite://`）同时保持危险协议过滤。
+- **`/markdown` 新增自适应平滑排空（`smooth`）**：`useStreaming` 新增 `drainMs` / `maxCharIntervalMs` / `initialDisplayed` 选项并内置 UTF-16 代理对边界保护；`StreamingMarkdown` 新增可选 `smooth?: boolean | StreamingSmoothOptions`（默认 `false`），支持突发文本在目标时间窗内自适应提速排空，且初始 `hasNextChunk={false}` 时直接展示全文不触发回放。
+- **Demo 站改为按入口独立成页**：`demo/` 从单页长文拆为 hash 路由的多页站点（概览、`/markdown`、`/mermaid`、`/theme`、`/tiptap`、`/collab`、`/convert`、`/content`、`/legal`、按场景接入、开发接入、使用文档、范围与边界），新增左侧入口索引与上下页翻页，补齐原单页中未挂载的转换 / 清洗 / 法律 / 协同 / 主题交互演示；旧单页锚点（如 `#demo`）自动收敛到对应新路径。
+
 ## [0.6.12] - 2026-12-21
 
 ### 修复
