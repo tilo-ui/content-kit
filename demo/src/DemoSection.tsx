@@ -47,6 +47,7 @@ export function DemoSection() {
   const [dark, setDark] = useState(false);
   const [placeholder, setPlaceholder] = useState(false);
   const [disableStyles, setDisableStyles] = useState(false);
+  const [smooth, setSmooth] = useState(true);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const autoStartedRef = useRef(false);
 
@@ -120,6 +121,14 @@ export function DemoSection() {
           <label className="demo-check">
             <input
               type="checkbox"
+              checked={smooth}
+              onChange={(e) => setSmooth(e.target.checked)}
+            />
+            平滑排空
+          </label>
+          <label className="demo-check">
+            <input
+              type="checkbox"
               checked={placeholder}
               onChange={(e) => setPlaceholder(e.target.checked)}
             />
@@ -180,6 +189,7 @@ export function DemoSection() {
           incompleteMarkdown={placeholder ? 'placeholder' : 'complete'}
           incompleteMarkdownComponentMap={placeholder ? SHOWCASE_SKELETONS : undefined}
           disableDefaultStyles={disableStyles}
+          smooth={smooth}
         />
       </div>
     </DemoCard>

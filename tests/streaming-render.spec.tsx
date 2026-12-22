@@ -6,6 +6,7 @@ import * as React from 'react';
 import {
   MarkdownContent,
   StreamingMarkdown,
+  defaultUrlTransform,
   useMarkdownStream,
   useStreaming,
 } from '../src/markdown';
@@ -188,6 +189,177 @@ describe('批次 3 — tail / 动画 / useStreaming', () => {
       act(() => vi.advanceTimersByTime(300));
       expect(result.current.displayed).toBe(text);
       expect(result.current.isPending).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('urlTransform — 自定义协议透传与安全兜底', () => {
+  it('默认过滤 cite:// 与 javascript: 危险协议', () => {
+    const md = '[引用](cite://doc-1) [危险](javascript:alert(1))';
+    const { container } = render(<MarkdownContent content={md} />);
+    const links = Array.from(container.querySelectorAll('a'));
+    const citeLink = links.find((a) => a.textContent === '引用');
+    const dangerLink = links.find((a) => a.textContent === '危险');
+    expect(citeLink?.getAttribute('href') ?? '').not.toContain('cite://');
+    expect(dangerLink?.getAttribute('href') ?? '').not.toContain('javascript:');
+  });
+
+  it('自定义 urlTransform 放行 cite://，同时沿用 defaultUrlTransform 拦截 javascript:', () => {
+    const md = '[引用](cite://doc-1) [危险](javascript:alert(1))';
+    const transform = (url: string) =>
+      url.startsWith('cite://') ? url : defaultUrlTransform(url);
+
+    const { container: staticBox } = render(
+      <MarkdownContent content={md} urlTransform={transform} />
+    );
+    const staticLinks = Array.from(staticBox.querySelectorAll('a'));
+    expect(staticLinks.find((a) => a.textContent === '引用')).toHaveAttribute(
+      'href',
+      'cite://doc-1'
+    );
+    expect(staticLinks.find((a) => a.textContent === '危险')?.getAttribute('href') ?? '').not.toContain(
+      'javascript:'
+    );
+
+    const { container: streamBox } = render(
+      <StreamingMarkdown content={md} hasNextChunk={false} urlTransform={transform} />
+    );
+    const streamLinks = Array.from(streamBox.querySelectorAll('a'));
+    expect(streamLinks.find((a) => a.textContent === '引用')).toHaveAttribute(
+      'href',
+      'cite://doc-1'
+    );
+    expect(streamLinks.find((a) => a.textContent === '危险')?.getAttribute('href') ?? '').not.toContain(
+      'javascript:'
+    );
+  });
+});
+
+describe('smooth — 自适应平滑排空与代理对安全', () => {
+  it('低积压按 maxCharIntervalMs 逐字推进', () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() =>
+        useStreaming('甲乙丙', { drainMs: 150, maxCharIntervalMs: 6 })
+      );
+      expect(result.current.displayed).toBe('');
+      act(() => vi.advanceTimersByTime(6));
+      expect(result.current.displayed).toBe('甲');
+      act(() => vi.advanceTimersByTime(6));
+      expect(result.current.displayed).toBe('甲乙');
+      act(() => vi.advanceTimersByTime(6));
+      expect(result.current.displayed).toBe('甲乙丙');
+      expect(result.current.isPending).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('高积压自动多字步进，在约 150ms–180ms 内排空', () => {
+    vi.useFakeTimers();
+    try {
+      const source = '测'.repeat(120);
+      const { result } = renderHook(() =>
+        useStreaming(source, { drainMs: 150, maxCharIntervalMs: 6 })
+      );
+      act(() => vi.advanceTimersByTime(6));
+      expect(result.current.displayed.length).toBeGreaterThan(1);
+      act(() => vi.advanceTimersByTime(174));
+      expect(result.current.displayed).toBe(source);
+      expect(result.current.isPending).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('含 Emoji 代理对逐拍推进不会产生孤立代理码元', () => {
+    vi.useFakeTimers();
+    try {
+      const source = '法⚖️律🚀文书';
+      const hasLoneSurrogate = (text: string) => {
+        for (let i = 0; i < text.length; i += 1) {
+          const code = text.charCodeAt(i);
+          if (code >= 0xd800 && code <= 0xdbff) {
+            const next = text.charCodeAt(i + 1);
+            if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+            i += 1;
+          } else if (code >= 0xdc00 && code <= 0xdfff) {
+            return true;
+          }
+        }
+        return false;
+      };
+
+      const { result } = renderHook(() =>
+        useStreaming(source, { drainMs: 150, maxCharIntervalMs: 6 })
+      );
+      for (let i = 0; i < 12; i += 1) {
+        act(() => vi.advanceTimersByTime(6));
+        expect(hasLoneSurrogate(result.current.displayed)).toBe(false);
+      }
+      expect(result.current.displayed).toBe(source);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('initialDisplayed="source" 挂载即展示全文且不进入 pending', () => {
+    const { result } = renderHook(() =>
+      useStreaming('历史完整正文', {
+        drainMs: 150,
+        maxCharIntervalMs: 6,
+        initialDisplayed: 'source',
+      })
+    );
+    expect(result.current.displayed).toBe('历史完整正文');
+    expect(result.current.isPending).toBe(false);
+  });
+
+  it('StreamingMarkdown 初始静态态（hasNextChunk=false）配合 smooth 直接展示全文', () => {
+    const { container } = render(
+      <StreamingMarkdown content="历史静态正文" hasNextChunk={false} smooth />
+    );
+    expect(container.querySelector('.tk-content')?.textContent).toBe('历史静态正文');
+    expect(screen.queryByTestId('streaming-cursor')).toBeNull();
+    expect(container.firstElementChild).not.toHaveAttribute('data-tk-streaming');
+  });
+
+  it('StreamingMarkdown 流式推进与收尾期间持续排空，完成后收敛为静态终态', () => {
+    vi.useFakeTimers();
+    try {
+      const fullText = '流式平滑排空'.repeat(8);
+      const { container, rerender } = render(
+        <StreamingMarkdown
+          content=""
+          hasNextChunk
+          smooth={{ drainMs: 150, maxCharIntervalMs: 6 }}
+        />
+      );
+
+      rerender(
+        <StreamingMarkdown
+          content={fullText}
+          hasNextChunk={false}
+          smooth={{ drainMs: 150, maxCharIntervalMs: 6 }}
+        />
+      );
+
+      // 刚结束流式传输时仍在平滑排空，保持流式标记与光标
+      expect(container.querySelector('.tk-content')?.textContent).toBe('');
+      expect(container.firstElementChild).toHaveAttribute('data-tk-streaming', 'loading');
+      expect(screen.getByTestId('streaming-cursor')).toBeInTheDocument();
+
+      act(() => vi.advanceTimersByTime(18));
+      const midText = container.querySelector('.tk-content')?.textContent ?? '';
+      expect(midText.length).toBeGreaterThan(0);
+      expect(midText.length).toBeLessThan(fullText.length);
+
+      act(() => vi.advanceTimersByTime(220));
+      expect(container.querySelector('.tk-content')?.textContent).toBe(fullText);
+      expect(container.firstElementChild).not.toHaveAttribute('data-tk-streaming');
+      expect(screen.queryByTestId('streaming-cursor')).toBeNull();
     } finally {
       vi.useRealTimers();
     }

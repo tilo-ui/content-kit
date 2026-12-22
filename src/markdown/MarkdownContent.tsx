@@ -16,7 +16,7 @@
  * 空内容交由宿主在调用处决定（如 EmptyState），本组件仅返回空容器。
  */
 import * as React from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type UrlTransform } from 'react-markdown';
 import { scanIncompleteMarkdown } from '../internal/markdown/streaming-syntax';
 import { remarkStreamingIncomplete } from '../internal/markdown/remark-streaming';
 import {
@@ -94,6 +94,8 @@ export interface MarkdownContentProps {
   disableDefaultStyles?: boolean | readonly DefaultStyleCategory[];
   /** 调试回调：只上报指标，不内置浮层。 */
   debug?: MarkdownDebugOptions;
+  /** 自定义 URL 转换与安全校验（未传时走 react-markdown 默认安全过滤，可用于放行自定义协议如 cite://）。 */
+  urlTransform?: UrlTransform;
 }
 
 export function MarkdownContent({
@@ -112,6 +114,7 @@ export function MarkdownContent({
   openLinksInNewTab = true,
   disableDefaultStyles,
   debug,
+  urlTransform,
 }: MarkdownContentProps) {
   const renderCountRef = React.useRef(0);
   renderCountRef.current += 1;
@@ -205,6 +208,7 @@ export function MarkdownContent({
           remarkPlugins={effectiveRemarkPlugins}
           remarkRehypeOptions={remarkRehypeOptions}
           components={mergedComponents}
+          urlTransform={urlTransform}
         >
           {source}
         </ReactMarkdown>

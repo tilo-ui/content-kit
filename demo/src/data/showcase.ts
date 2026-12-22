@@ -38,17 +38,23 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 
 半截链接、未闭合粗体、正在输入中的表格，都不应该让页面抖一下。渲染前的 scanner 会补全尾部语法；也可以切到骨架占位，用三点动画替代半截片段。
 
+同时支持两项对话常用能力：[smooth 自适应排空](cite://smooth-drain)在突发大块 token 到达时自动提速并在时间窗内平稳输出，[urlTransform 协议透传](cite://url-transform)允许宿主安全放行自定义链接协议（点击上方高亮引用可体验），其余协议仍走默认安全过滤。
+
 \`\`\`tsx
+import { StreamingMarkdown, defaultUrlTransform } from '@tilo-ui/content-kit/markdown';
+
 <StreamingMarkdown
   content={accumulated}
   hasNextChunk={busy}
+  smooth={{ drainMs: 150, maxCharIntervalMs: 6 }}
+  urlTransform={(url) => (url.startsWith('cite://') ? url : defaultUrlTransform(url))}
   incompleteMarkdown="complete"
   customTags={['think', 'note', 'cite', 'table-playground']}
   debug={{ onMetrics: console.table }}
 />
 \`\`\`
 
-> 未闭合链接只保留标签文本，不暴露半截 URL；等 hasNextChunk 变 false 才是最终态。<cite index="1" source="CHANGELOG">行为变更</cite>
+> 未闭合链接只保留标签文本，不暴露半截 URL；等 hasNextChunk 变 false 且平滑队列排空后才是最终态。<cite index="1" source="CHANGELOG">行为变更</cite>
 
 ## 编辑器：折叠工具栏与语音输入
 
@@ -95,7 +101,7 @@ const voiceAdapter: VoiceInputAdapter = {
 这里只有合成 SSE 与内存 Mock，没有真实模型网关、协同房间或鉴权；能力介绍与代码片段都来自当前仓库。
 </note>
 
-完整 API 见 [使用文档](#docs)。需要最小接入，直接看下方[开发接入](#start)。`;
+完整 API 见 [使用文档](#/docs)。需要最小接入，直接看[开发接入](#/start)。`;
 
 /** 主演示启用的自定义标签白名单 */
 export const SHOWCASE_CUSTOM_TAGS = ['think', 'note', 'cite', 'table-playground'] as const;

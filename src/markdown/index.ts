@@ -17,5 +17,6 @@ export * from './types';
 export * from './stream-context';
 export { remarkStreamingIncomplete } from '../internal/markdown/remark-streaming';
 export * from './useStreaming';
+export { defaultUrlTransform, type UrlTransform } from 'react-markdown';
 export * from './MarkdownContent';
 export * from './StreamingMarkdown';

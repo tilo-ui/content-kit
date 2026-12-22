@@ -47,9 +47,14 @@ function AgentReply({ body }: { body: ReadableStream<Uint8Array> }) {
   return <StreamingMarkdown content={text} hasNextChunk={streaming} />;
 }`,
 
-  stream: `import { StreamingMarkdown } from '@tilo-ui/content-kit/markdown';
+  stream: `import { StreamingMarkdown, defaultUrlTransform } from '@tilo-ui/content-kit/markdown';
 
-<StreamingMarkdown content={accumulated} hasNextChunk={busy} />`,
+<StreamingMarkdown
+  content={accumulated}
+  hasNextChunk={busy}
+  smooth={{ drainMs: 150, maxCharIntervalMs: 6 }}
+  urlTransform={(url) => (url.startsWith('cite://') ? url : defaultUrlTransform(url))}
+/>`,
   markdown: `import { MarkdownContent } from '@tilo-ui/content-kit/markdown';
 import '@tilo-ui/content-kit/styles.css';
 
