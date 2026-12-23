@@ -2,14 +2,14 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://tilo.work/schemas/infra-git-auto-suite/input.schema.json",
   "title": "GitAutoSuiteInput",
-  "description": "git-auto-suite 原子分组提交套件输入载荷规范 (Input Payload Schema)。支持原子分桶提交、独立门禁验证与跨领域防呆守卫。",
+  "description": "git-auto-suite 原子分组提交套件输入载荷规范 (Input Payload Schema)。支持原子分桶提交、最小定向验证与跨领域防呆守卫。",
   "type": "object",
   "required": ["buckets"],
   "additionalProperties": false,
   "properties": {
     "buckets": {
       "type": "array",
-      "description": "待提交的原子分组（桶）列表。每个桶独立执行 git add -> 独立命令验证 -> git commit，确保每次提交均可独立通过门禁并在历史中清晰回溯。",
+      "description": "待提交的原子分组（桶）列表。每个桶独立执行 git add -> verify_cmds -> git commit，确保每次提交职责内聚、可追溯。",
       "minItems": 1,
       "items": {
         "type": "object",
@@ -18,7 +18,7 @@
         "properties": {
           "files": {
             "type": "array",
-            "description": "该桶包含的文件路径清单（相对于 repo 根目录）。严禁在同一桶内混合互斥领域（如前后端混排、业务代码与文档混排、业务代码与.agents混排等）。",
+            "description": "该桶包含的文件路径清单（相对于 repo 根目录）。严禁在同一桶内混合互斥领域（如前后端混排、业务代码与文档混排、业务代码与 .agents 混排等）。",
             "minItems": 1,
             "items": {
               "type": "string",
@@ -34,12 +34,33 @@
           },
           "verify_cmds": {
             "type": "array",
-            "description": "该桶的独立门禁验证命令列表。提交前按顺序依次执行，全部命令退出码为 0 才允许执行 commit；任一命令失败将自动回滚 staged 暂存并终止流程。",
+            "description": "本次改动的最小定向增量验证命令列表（非默认全量清单）。按顺序执行，退出码全为 0 才 commit；任一失败自动回滚该桶暂存。可为空；同一命令本轮已通过则复用。",
             "default": [],
             "items": {
-              "type": "string",
-              "minLength": 1,
-              "description": "待执行的验证 shell 命令，例如 ruff check backend/ 或 pnpm typecheck"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "待执行的定向 shell 验证命令，例如 ruff check <changed-files> 或 vitest run <test-file>"
+                },
+                {
+                  "type": "object",
+                  "required": ["cmd"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "cmd": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "待执行的定向 shell 验证命令"
+                    },
+                    "cache": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "是否在本轮多桶之间复用同一命令的成功/失败结果；仅用于无状态定向命令"
+                    }
+                  }
+                }
+              ]
             }
           },
           "allow_mixed": {
@@ -57,17 +78,17 @@
     },
     "push_to_protected": {
       "type": "boolean",
-      "description": "是否允许向受保护分支（main/master/develop）执行普通 git push。默认 false（拒绝推送）；仅当用户明确授权在当前受保护分支上提交并推送、且已按 SKILL.md 核对各 push url 无分叉时，才与 push: true 同时置为 true。执行器绝不执行强推。",
+      "description": "是否允许向受保护分支（main/master/develop）执行普通 git push。默认 false；仅当用户明确授权时才与 push: true 同时置为 true。执行器绝不执行强推。",
       "default": false
     },
     "sync_before_commit": {
       "type": "boolean",
-      "description": "每次开始提交分桶前是否自动拉取最新远程提交（git pull --rebase），避免基于陈旧基线提交导致远端分叉冲突。默认为 true。",
+      "description": "提交前是否由执行器同步远端：先 fetch，远端领先时执行 git rebase --autostash，避免二次联网。默认 true；纯本地快速提交可显式传 false。",
       "default": true
     },
     "tapd_check": {
       "type": "boolean",
-      "description": "提交前是否校验各桶 commit_message 含 19 位 --story=/--bug=/--task= 与 --user=（复用 cnb-pr-check 规则，豁免 chore(submodule|deps|release)/Merge/Revert）。默认为 true；cnb-pr-check 技能缺失时自动跳过。",
+      "description": "提交前由执行器一次性校验各桶 commit_message 含 19 位 --story=/--bug=/--task= 与 --user=（复用 cnb-pr-check 规则，豁免 chore(submodule|deps|release)/Merge/Revert）。默认为 true；技能缺失时自动跳过。",
       "default": true
     }
   }

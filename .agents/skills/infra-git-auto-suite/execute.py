@@ -21,6 +21,25 @@ import sys
 from typing import Dict, List, Any, Tuple, Optional, Set
 
 PROTECTED_BRANCHES = {"main", "master", "develop"}
+MAX_OUTPUT_CHARS = 8000
+_TAPD_CHECKER_UNSET = object()
+_TAPD_CHECKER_CACHE: Any = _TAPD_CHECKER_UNSET
+
+
+def _truncate_output(text: str, limit: int = MAX_OUTPUT_CHARS) -> str:
+    """保留输出尾部并标注省略字符数，避免把整段日志灌入报告和上下文。"""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    omitted = len(text) - limit
+    return f"[输出已截断，省略前 {omitted} 字符]\n{text[-limit:]}"
+
+
+def _normalize_verify_cmd(entry: Any) -> Tuple[str, bool]:
+    """兼容字符串与 {cmd, cache} 两种 verify_cmds 条目，返回 (命令, 是否显式缓存)。"""
+    if isinstance(entry, dict):
+        return str(entry.get("cmd", "")), bool(entry.get("cache", False))
+    return str(entry), False
 
 
 def _run(cmd: List[str], cwd: str = ".", env: Optional[Dict[str, str]] = None) -> Tuple[int, str, str]:
@@ -67,11 +86,12 @@ def _run_shell(cmd: str, cwd: str = ".") -> Tuple[int, str, str]:
 
 
 def preflight(repo: str) -> int:
-    """本地环境预检，输出 JSON 后退出。不做 git fetch 等网络操作，保证快速。"""
+    """本地环境轻量预检，输出 JSON 后退出；默认只做文件系统探测，不启动子进程。"""
     result: Dict[str, Any] = {
         "python_cmd": "python3",
         "has_venv": False,
         "has_pytest": False,
+        "pytest_checked": False,
     }
 
     # 1. 检测 Python 解释器（避免硬编码，优先支持项目根目录 .venv 与 Conda law_tech 环境）
@@ -101,10 +121,18 @@ def preflight(repo: str) -> int:
         found = shutil.which("python3") or shutil.which("python") or sys.executable
         result["python_cmd"] = found or "python3"
 
-    # 2. 检测 pytest 可用性
+    # 2. pytest 可用性：仅做文件系统探测；真正执行 pytest 时若缺失会自然暴露错误。
     py = result["python_cmd"]
-    rc, out, _ = _run([py, "-m", "pytest", "--version"], cwd=repo)
-    result["has_pytest"] = (rc == 0)
+    py_dir = os.path.dirname(py)
+    pytest_candidates = [
+        os.path.join(repo, ".venv", "bin", "pytest"),
+        os.path.join(py_dir, "pytest"),
+        shutil.which("pytest") or "",
+    ]
+    result["has_pytest"] = any(
+        candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK)
+        for candidate in pytest_candidates
+    )
 
     print(json.dumps(result, ensure_ascii=False))
     return 0
@@ -244,36 +272,40 @@ def sync_remote(repo: str) -> Tuple[bool, str]:
         if len(parts) == 2:
             _, behind = int(parts[0]), int(parts[1])
             if behind > 0:
-                # 远端有新提交，使用 autostash 执行 pull --rebase
-                pull_rc, pull_out, pull_err = _run(
-                    ["git", "pull", "--rebase", "--autostash"], cwd=repo
+                # 远端有新提交：使用已 fetch 的 upstream 直接 rebase，避免 pull 二次联网。
+                rebase_rc, rebase_out, rebase_err = _run(
+                    ["git", "rebase", "--autostash", upstream], cwd=repo
                 )
-                if pull_rc != 0:
-                    return False, f"git pull --rebase --autostash 失败: {pull_err or pull_out}"
+                if rebase_rc != 0:
+                    return False, f"git rebase --autostash {upstream} 失败: {rebase_err or rebase_out}"
                 return True, f"已成功拉取远端 {behind} 个最新提交并完成 rebase 对齐"
             return True, "本地基线已是最新（behind=0）"
 
-    # 若无法精确计算，直接尝试 pull --rebase --autostash
-    pull_rc, pull_out, pull_err = _run(["git", "pull", "--rebase", "--autostash"], cwd=repo)
-    if pull_rc != 0:
-        return False, f"git pull --rebase 失败: {pull_err or pull_out}"
-    return True, "远程同步完成"
+    # 无法精确计算时不要静默假成功，交给调用方处理。
+    return False, "无法计算本地与远端 ahead/behind，已中止自动同步"
 
 
 def _load_tapd_checker() -> Optional[Any]:
     """按需加载 cnb-pr-check 的 check_commit_message；技能缺失（如部分子仓）时返回 None 并跳过。"""
+    global _TAPD_CHECKER_CACHE
+    if _TAPD_CHECKER_CACHE is not _TAPD_CHECKER_UNSET:
+        return _TAPD_CHECKER_CACHE
+
     import importlib.util
     from pathlib import Path
 
     path = Path(__file__).resolve().parents[1] / "cnb-pr-check" / "scripts" / "pr_tapd_check.py"
     if not path.is_file():
+        _TAPD_CHECKER_CACHE = None
         return None
     spec = importlib.util.spec_from_file_location("_pr_tapd_check", path)
     if spec is None or spec.loader is None:
+        _TAPD_CHECKER_CACHE = None
         return None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return getattr(mod, "check_commit_message", None)
+    _TAPD_CHECKER_CACHE = getattr(mod, "check_commit_message", None)
+    return _TAPD_CHECKER_CACHE
 
 
 def validate_tapd_refs(buckets: List[Dict[str, Any]]) -> Tuple[bool, str]:
@@ -343,6 +375,7 @@ def process_buckets(payload: Dict[str, Any], repo: str) -> Dict[str, Any]:
 
     results: List[Dict[str, Any]] = []
     any_success = False
+    verify_cache: Dict[Tuple[str, str], Tuple[int, str, str]] = {}
 
     for idx, bucket in enumerate(buckets):
         files = bucket.get("files", [])
@@ -359,6 +392,7 @@ def process_buckets(payload: Dict[str, Any], repo: str) -> Dict[str, Any]:
             "verify_passed": True,
             "verify_errors": [],
             "status": "pending",
+            "verify_outputs": [],
         }
 
         # Step A: Git Add
@@ -371,7 +405,8 @@ def process_buckets(payload: Dict[str, Any], repo: str) -> Dict[str, Any]:
             continue
 
         # Step B: Run Verify Commands
-        for cmd in verify_cmds:
+        for entry in verify_cmds:
+            cmd, use_cache = _normalize_verify_cmd(entry)
             if not cmd.strip():
                 continue
             # 防呆：若执行前端测试未带 --run，vitest 默认处于 watch 模式会导致进程挂起，自动追加单次运行参数
@@ -381,11 +416,22 @@ def process_buckets(payload: Dict[str, Any], repo: str) -> Dict[str, Any]:
             elif "vitest" in cmd and "run" not in cmd and "--run" not in cmd:
                 normalized_cmd = cmd.replace("vitest", "vitest run")
 
-            cmd_rc, cmd_out, cmd_err = _run_shell(normalized_cmd, cwd=repo)
+            cache_key = (os.path.abspath(repo), normalized_cmd)
+            if use_cache and cache_key in verify_cache:
+                cmd_rc, cmd_out, cmd_err = verify_cache[cache_key]
+            else:
+                cmd_rc, cmd_out, cmd_err = _run_shell(normalized_cmd, cwd=repo)
+                if use_cache:
+                    verify_cache[cache_key] = (cmd_rc, cmd_out, cmd_err)
             if cmd_rc != 0:
                 bucket_report["verify_passed"] = False
-                error_msg = f"命令 '{normalized_cmd}' 失败 (exit={cmd_rc}).\nStdout: {cmd_out}\nStderr: {cmd_err}"
+                detail = _truncate_output(cmd_err or cmd_out)
+                error_msg = f"命令 '{normalized_cmd}' 失败 (exit={cmd_rc}).\n{detail}"
                 bucket_report["verify_errors"].append(error_msg)
+            elif not use_cache:
+                bucket_report["verify_outputs"].append(
+                    f"命令 '{normalized_cmd}' 通过 (exit=0).\n{_truncate_output(cmd_out or cmd_err)}"
+                )
 
         # Step C: Commit or Rollback Add
         if not bucket_report["verify_passed"]:
