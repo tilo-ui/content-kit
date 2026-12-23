@@ -4,31 +4,14 @@ description: 前端 UI 视觉设计、Design Token、圆角动效与用户界面
 globs: "frontend-v2/src/components/**/*, frontend-v2/src/app/**/*, frontend-v2/src/**/*.css, admin-frontend/src/**/*, sdks/tilo-content-kit/src/**/*"
 ---
 
-# 前端 UI 视觉设计与展示文案规范
+# 前端 UI 设计规范（规则触发指针）
 
-> **Scope (Globs)**: `["frontend-v2/src/components/**/*", "frontend-v2/src/app/**/*", "frontend-v2/src/**/*.css", "admin-frontend/src/**/*", "sdks/tilo-content-kit/src/**/*"]`
-> 完整 Token、组件样式与尺寸定义见 **`lawtech-design-system`** 技能。
+> **唯一完整规范 SSOT**：根目录 [`DESIGN_SPEC.md`](../../DESIGN_SPEC.md)。本文件仅保留硬性底线速查，供 AI 编辑器按 `globs` 触发（子仓与编辑器镜像均由 `infra-rules-skills-sync` 生成，禁止手工单改）。
 
-## 1. 视觉原则与 Design Token (SSOT)
+## 核心红线速查
 
-- **色调分层与色彩克制**：黑白灰石板色为主，仅用 1px `border-ghost-border` 或 2px 左侧指示条（`border-l-2 border-primary`），禁止大面积彩色背景块、整行彩色背景或 ≥3 个异色药丸胶囊；单视窗仅一个 Primary CTA。
-- **Token SSOT (`src/styles/variables.css`)**：双层 Token（应用层 `--v3-*` / 桌面壳层 `--desktop-*`）互不替代；严禁硬编码十六进制色值、Tailwind 原始色阶（`bg-red-50` 等）或情绪化色彩词；状态文字使用前景 Token（`text-status-success-foreground`），禁止裸用背景 Token；新增 CSS 变量须同步亮/暗两套并在 `@theme inline` 注册。
-- **排版、圆角与动效**：7 级字阶用 `--v3-font-*` / `--text-*`（`rem` 驱动高分屏阶梯）；圆角硬上限 `rounded-2xl`（20px），禁 ≥24px 大圆角；动效只用 `transform`/`opacity` 与 `duration-*`/`ease-*` Token；Z-Index 使用 `z-sticky`/`z-panel`/`z-modal`；优先复用 `globals.css` `@utility` 工具类与 `fmtColor`/`fmtChip`。
-
-## 2. 用户界面去技术化展示命名空间 (红线)
-
-面向律师与普通用户的 UI、Tab、弹窗、按钮、Toast 及空态禁用程序员内部技术词（代码内部标识符保持技术稳定不变）：
-
-| 违禁技术词 (禁用) | 标准业务用词 (必须使用) |
-|---|---|
-| 原始录入 / 输入源 | 初始案情 / 案情底稿 |
-| 清洗 / 执行清洗 | 整理案情 / 智能整理 |
-| 交付物 / 产出物 / 沉淀为资产 | 办案成果 / 本阶段成果 / 保存至办案成果 |
-| 物理物化 / 落库 / 强制重跑 | 文书自动生成 / 生成中... / 重新分析·重新生成 |
-| 解析 / AI 解析 / 元数据 | 智能分析·识别报告 / 文档属性与要素 |
-| 受限沙盒 / 驾驶舱 / Cockpit | 安全测算引擎 / 案件工作台·研判工作台 |
-| 只读冻结 / 陈旧版本 / 源码 (JSON) | 结案 (只读) / 历史版本 / 原始文本·输入格式有误 |
-
-## 3. 相关技能
-
-- **`lawtech-design-system`** / **`frontend-ui-design`**
+1. **品牌标志 SSOT**：唯一母版 `/tilo_logo_512.png`（纯金田螺壳 `#FECB0E`），经 `<BrandLogo />` 渲染；禁用“螺旋天平”误述、拼装 SVG 与拟人化修改 Logo。
+2. **黄色克制（≤ 5%）**：中性基底占主体；常规主操作用中性深灰 `#1F2937` / `#111827`（暗色 `#F3F4F6` / `#27272E`）；品牌金 `--v3-yellow: #F5B92F` 禁止大面积铺底、整行染色、刺眼高亮选态或连续多个黄按钮，仅作 Logo、2px 细指示条与极微点睛。
+3. **三端边界**：`frontend-v2` 用 `--v3-*`（亮 `#F1F5F9` / 暗 `#17171A`）与 `--desktop-*`（亮 `#F3F3F3`/`#FCFCFC` / 暗 `#101010`/`#161616` + `#EAEAEA`/`#262626`），禁偏蓝 Slate（`#0F172A`/`#1E293B`/`#334155`）与硬编码 Hex；`admin-frontend` 为 Ant Design Pro 紧凑后台（`colorPrimary: '#1F2937'`、`AlibabaSans`、Card 6px）；`sdks/tilo-content-kit` 用 `.tk-*` 独立隔离。
+4. **圆角、字阶与动效**：圆角硬上限 `rounded-2xl`（`20px`，以 `variables.css` 为准），禁 ≥24px；7 级字阶（18/16/14/14/13/12/11px）；Z-Index 用 6 级 `--z-*`（10/25/30/40/50/60）；仅动画 `transform`/`opacity`（缓动仅 `--ease-back`，无全局时长 Token）。
+5. **去技术化文案**：UI 禁用“录入 / 清洗 / 交付物 / 物化 / 落库 / 强制重跑 / 解析 / 元数据 / 沙盒 / 驾驶舱 / 只读冻结 / 陈旧版本 / 源码 (JSON)”，对照表见 `DESIGN_SPEC.md` §7。
