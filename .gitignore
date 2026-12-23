@@ -19,3 +19,4 @@ dist/
 
 
 *.pyc
+.DS_Store
