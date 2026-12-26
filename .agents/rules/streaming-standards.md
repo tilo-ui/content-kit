@@ -7,7 +7,7 @@ globs: "tilo-backend-app/backend/**/stream*.py, tilo-core-engine/**/stream*.py, 
 # 流式处理前后端统一规范
 
 > **Scope (Globs)**: `["tilo-backend-app/backend/**/stream*.py", "tilo-core-engine/**/stream*.py", "frontend-v2/**/stream*.ts", "frontend-v2/**/hooks/use*Stream*.ts"]`
-> 底层事件枚举与协议 SSOT：[sse流式事件说明.md](../../tilo-backend-app/backend/schemas/streaming/sse流式事件说明.md)；超时 SSOT：[超时配置统一规范-Timeouts-SSOT.md](../../docs/03-技术/08-规范与契约/超时配置统一规范-Timeouts-SSOT.md)。
+> 底层事件枚举与协议 SSOT：[sse流式事件说明.md](../../tilo-backend-app/backend/schemas/streaming/sse流式事件说明.md)；SSE 事件登记表：[流式输出与SSE协议规范-streaming-standards.md](../specs/流式输出与SSE协议规范-streaming-standards.md)；超时 SSOT：[超时配置统一规范-Timeouts-SSOT.md](../specs/超时配置统一规范-Timeouts-SSOT.md)。
 
 ## 1. 协议与后端构造 (SSOT)
 

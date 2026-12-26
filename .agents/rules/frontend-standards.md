@@ -7,7 +7,7 @@ globs: "frontend-v2/src/**/*, admin-frontend/src/**/*, sdks/tilo-content-kit/src
 # 前端工程开发与协同编辑规范
 
 > **Scope (Globs)**: `["frontend-v2/src/**/*", "admin-frontend/src/**/*", "sdks/tilo-content-kit/src/**/*", "frontend-v2/package.json", "admin-frontend/package.json"]`
-> Tiptap/Yjs 协同 Portal 与 ESM 依赖详述见 [前端架构与协同编辑器规范.md](../../docs/03-技术/08-规范与契约/前端架构与协同编辑器规范.md)。
+> Tiptap/Yjs 协同 Portal 与 ESM 依赖详述见 [前端架构与协同编辑器规范.md](../specs/前端架构与协同编辑器规范.md)。
 
 ## 1. 分层解耦与组件审计
 

@@ -7,7 +7,7 @@ globs: ".github/workflows/**/*, .cnb.yml, scripts/**/*, ruff.toml, admin-fronten
 # 工程质量门禁与对象存储规范
 
 > **Scope (Globs)**: `[".github/workflows/**/*", ".cnb.yml", "scripts/**/*", "ruff.toml", "admin-frontend/biome.json", "tilo-backend-app/backend/scripts/**/*", "tilo-backend-app/backend/utils/files/storage/**/*", "prod-dev-ops/**/*"]`
-> MinIO Endpoint、预签名 URL 与对账详述见 [MinIO对象存储规范.md](../../docs/03-技术/08-规范与契约/MinIO对象存储规范.md)。
+> MinIO Endpoint、预签名 URL 与对账详述见 [MinIO对象存储规范.md](../specs/MinIO对象存储规范.md)。
 
 ## 1. CI 工具链与本地闭环
 
