@@ -22,6 +22,7 @@ globs: ".github/workflows/**/*, .cnb.yml, scripts/**/*, ruff.toml, admin-fronten
 - `../../.venv/bin/python scripts/audit_rules.py --only field-mapping-key-drift`（Payload 容器写读键名对齐 Schema，新增即阻断）
 - `../../.venv/bin/python scripts/audit_rules.py --only auth-security --fail-on-new`（鉴权与 IDOR 守卫）
 - 主仓超时门禁：`python3 scripts/audit/audit_timeout_literals.py`
+- 主仓算力动作类型同步门禁：`python3 scripts/audit/check_point_action_types_sync.py`（支持 `--write` 自动补齐缺失条目）
 
 ## 3. MinIO/S3 对象存储与四重持久化铁律
 

@@ -21,6 +21,7 @@ globs: "frontend-v2/src/**/*, admin-frontend/src/**/*, sdks/tilo-content-kit/src
 - **唯一契约源**：所有 API 类型直接从 `@tilo/api-client` 导入，严禁手写接口 interface 或 `record.a ?? record.a_b` 双重兼容；字段映射收敛在 `lib/normalize/`。
 - **下载与上传**：二进制下载传 `{ format: 'blob' }` 并直接用 `res.data`（禁 `responseType: 'blob'`）；`FormData` 上传统一经 `HttpClient.request(..., type: ContentType.FormData)` 走 `custom-fetch-adapter`，禁手动设 root `Content-Type` 或直调 `api.instance.post`。
 - **响应与按钮态**：区分 `AxiosResponse<T>` 与 `unwrapResponse<T>`；按钮加载态文案（如 `打包中`）须与 `spec` 一致且单测锁定文本与 `disabled`。
+- **算力动作类型 SSOT**：管理端 `PointTransaction.action_type` 的中文标签、徽标颜色与筛选枚举唯一收敛于 `admin-frontend/src/constants/pointActionTypes.ts`；`MonitoringDashboard/constants.ts` 与 `PointsManagement/actionTypes.ts` 仅作薄重导出，禁止另建硬编码映射表。
 
 ## 3. 交互兜底、协同编辑与依赖兼容
 
