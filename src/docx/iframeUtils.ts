@@ -145,7 +145,7 @@ export function buildIframeSrcDoc(
 
 /** 根据 stripNativeTitle 剥离或恢复原生 title（隐藏批注或宽屏侧栏开启时均应剥离）。 */
 export function syncCommentTitles(doc: Document, stripNativeTitle: boolean): void {
-  doc.querySelectorAll<HTMLElement>('span.comment-highlight').forEach((el) => {
+  doc.querySelectorAll<HTMLElement>('span.comment-highlight, a.comment-marker').forEach((el) => {
     if (stripNativeTitle) {
       const existing = el.getAttribute('title');
       if (existing !== null) {
@@ -268,9 +268,15 @@ export function highlightCommentInDoc(
   const targets = Array.from(
     searchRoot.querySelectorAll<HTMLElement>(`[data-comment-id="${commentId}"]`),
   );
-  if (targets.length === 0) return false;
-  targets.forEach((el) => el.classList.add('tk-docx-active-hit'));
-  scrollElementIntoHostView(iframe, targets[0]);
+  const resolvedTargets =
+    targets.length > 0
+      ? targets
+      : Array.from(
+          searchRoot.querySelectorAll<HTMLElement>(`a.comment-marker#comment-ref-${commentId}`),
+        );
+  if (resolvedTargets.length === 0) return false;
+  resolvedTargets.forEach((el) => el.classList.add('tk-docx-active-hit'));
+  scrollElementIntoHostView(iframe, resolvedTargets[0]);
   return true;
 }
 

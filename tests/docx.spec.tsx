@@ -83,7 +83,7 @@ class MockWorker {
           type: 'convertDocxToHtml',
           success: true,
           html: showRev
-            ? '<!DOCTYPE html><html><head></head><body><p>正文 <ins class="rev-ins">新增</ins><del class="rev-del">删除</del></p><p><span class="comment-highlight" data-comment-id="1" title="张律师: 批注一">条款甲</span></p><a id="comment-ref-1" href="#comment-ref-1">跳锚点</a><a id="ext-link" href="https://example.com/law">外链</a></body></html>'
+            ? '<!DOCTYPE html><html><head></head><body><p id="section-1">正文 <ins class="rev-ins">新增</ins><del class="rev-del">删除</del></p><p><span class="comment-highlight" data-comment-id="1" title="张律师: 批注一">条款甲</span></p><a id="comment-ref-1" class="comment-marker" title="张律师: 批注一">[1]</a><a id="internal-anchor-link" href="#section-1">跳锚点</a><a id="ext-link" href="https://example.com/law">外链</a></body></html>'
             : '<!DOCTYPE html><html><head></head><body><p>正文 新增</p><p><span class="comment-highlight" data-comment-id="1" title="张律师: 批注一">条款甲</span></p></body></html>',
         });
       });
@@ -528,7 +528,7 @@ describe('@tilo-ui/content-kit/docx', () => {
     expect(openSpy).toHaveBeenCalledWith('https://example.com/law', '_blank', 'noopener,noreferrer');
 
     openSpy.mockClear();
-    const anchor = doc.getElementById('comment-ref-1') as HTMLAnchorElement;
+    const anchor = doc.getElementById('internal-anchor-link') as HTMLAnchorElement;
     act(() => {
       anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
@@ -788,5 +788,165 @@ describe('@tilo-ui/content-kit/docx', () => {
     expect(onPaginateDocument).toHaveBeenCalledTimes(1);
     expect(doc.getElementById('pagination-container')?.querySelector('.custom-page')).not.toBeNull();
     expect(onNumPagesChange).toHaveBeenCalledWith(5);
+  });
+
+  it('无 href 的 a.comment-marker 点击联动批注高亮与窄屏抽屉，宽屏剥离 title 且切窄恢复', async () => {
+    MockWorker.handler = (msg, post) => {
+      if (msg.type === 'getComments') {
+        post({
+          id: msg.id,
+          type: 'getComments',
+          success: true,
+          comments: [
+            {
+              anchorId: 'c1',
+              id: 1,
+              author: '张律师',
+              initials: '张',
+              date: '2026-12-30T10:00:00Z',
+              text: '批注一',
+              resolved: false,
+            },
+          ],
+        });
+        return true;
+      }
+      return false;
+    };
+
+    render(
+      <DocxPreview
+        data={sampleBuffer(4)}
+        workerUrl="/docxodus/docxodus.worker.js"
+        wasmBasePath="/docxodus/wasm/"
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId('docx-comments-sidebar')).toBeInTheDocument());
+    const iframe = screen.getByTestId('docx-preview-iframe') as HTMLIFrameElement;
+    const doc = hydrateIframeDoc(iframe);
+    const marker = doc.getElementById('comment-ref-1') as HTMLElement;
+    expect(marker.hasAttribute('href')).toBe(false);
+    // 宽屏右侧栏开启时，marker 原生 title 应被剥离
+    expect(marker.hasAttribute('title')).toBe(false);
+
+    // 切窄屏后恢复 title
+    triggerResize(520);
+    await waitFor(() => expect(screen.getByTestId('docx-expand-comments-btn')).toBeInTheDocument());
+    expect(marker.getAttribute('title')).toBe('张律师: 批注一');
+
+    // 点击无 href marker：自动打开窄屏抽屉并高亮批注正文
+    act(() => {
+      marker.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    await waitFor(() => expect(screen.getByTestId('docx-comments-drawer')).toBeInTheDocument());
+    expect(doc.querySelector('[data-comment-id="1"]')?.classList.contains('tk-docx-active-hit')).toBe(true);
+  });
+
+  it('批注二级及更深回复全部归属根线程渲染，且环路引用安全不死循环', async () => {
+    render(
+      <DocxPreview
+        html="<p>测试正文</p>"
+        comments={[
+          { anchorId: 'c1', id: 1, author: '甲', initials: '甲', text: '根批注', resolved: false },
+          { anchorId: 'c2', id: 2, author: '乙', initials: '乙', text: '一级回复', parentAnchorId: 'c1', resolved: false },
+          { anchorId: 'c3', id: 3, author: '丙', initials: '丙', text: '二级回复', parentAnchorId: 'c2', resolved: false },
+          { anchorId: 'c4', id: 4, author: '丁', initials: '丁', text: '三级回复', parentAnchorId: 'c3', resolved: false },
+          { anchorId: 'cyc-a', id: 5, author: '戊', initials: '戊', text: '环路A', parentAnchorId: 'cyc-b', resolved: false },
+          { anchorId: 'cyc-b', id: 6, author: '己', initials: '己', text: '环路B', parentAnchorId: 'cyc-a', resolved: false },
+        ]}
+      />,
+    );
+
+    const panel = await screen.findByTestId('docx-comments-sidebar');
+    expect(panel).toHaveTextContent('根批注');
+    expect(panel).toHaveTextContent('一级回复');
+    expect(panel).toHaveTextContent('二级回复');
+    expect(panel).toHaveTextContent('三级回复');
+    expect(panel).toHaveTextContent('环路A');
+    expect(panel).toHaveTextContent('环路B');
+  });
+
+  it('切换新文档时立即清空旧修订/批注计数与旧纸面，避免加载期残留', async () => {
+    let docCount = 0;
+    let resolveSecond: (() => void) | null = null;
+    MockWorker.handler = (msg, post) => {
+      if (msg.type === 'convertDocxToHtml') {
+        docCount += 1;
+        if (docCount === 1) {
+          post({
+            id: msg.id,
+            type: 'convertDocxToHtml',
+            success: true,
+            html: '<!DOCTYPE html><html><head></head><body><p>文档甲</p></body></html>',
+          });
+        } else {
+          resolveSecond = () =>
+            post({
+              id: msg.id,
+              type: 'convertDocxToHtml',
+              success: true,
+              html: '<!DOCTYPE html><html><head></head><body><p>文档乙</p></body></html>',
+            });
+        }
+        return true;
+      }
+      if (msg.type === 'getRevisions') {
+        post({
+          id: msg.id,
+          type: 'getRevisions',
+          success: true,
+          revisions:
+            docCount === 1
+              ? [{ id: 'r1', type: 'Insertion', family: 'insertion', author: '甲', text: '增', anchorId: 'a1' }]
+              : [],
+        });
+        return true;
+      }
+      if (msg.type === 'getComments') {
+        post({
+          id: msg.id,
+          type: 'getComments',
+          success: true,
+          comments:
+            docCount === 1
+              ? [{ anchorId: 'c1', id: 1, author: '甲', initials: '甲', text: '旧批注', resolved: false }]
+              : [],
+        });
+        return true;
+      }
+      return false;
+    };
+
+    const { rerender } = render(
+      <DocxPreview
+        data={sampleBuffer(4)}
+        workerUrl="/docxodus/docxodus.worker.js"
+        wasmBasePath="/docxodus/wasm/"
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId('docx-review-toolbar')).toBeInTheDocument());
+    expect(screen.getByTestId('docx-comments-sidebar')).toHaveTextContent('旧批注');
+
+    // 切换到新文档（HTML 挂起未返回）：加载期旧工具栏与旧纸面 iframe 必须立即清空
+    rerender(
+      <DocxPreview
+        data={sampleBuffer(8)}
+        workerUrl="/docxodus/docxodus.worker.js"
+        wasmBasePath="/docxodus/wasm/"
+      />,
+    );
+    await waitFor(() => expect(resolveSecond).not.toBeNull());
+    expect(screen.queryByTestId('docx-review-toolbar')).toBeNull();
+    expect(screen.queryByTestId('docx-comments-sidebar')).toBeNull();
+    expect(screen.queryByTestId('docx-preview-iframe')).toBeNull();
+
+    // 文档乙返回后仅渲染文档乙（无旧批注/修订）
+    await act(async () => {
+      resolveSecond?.();
+    });
+    await waitFor(() => expect(screen.getByTestId('docx-preview-iframe')).toBeInTheDocument());
+    expect(screen.getByTestId('docx-preview-iframe').getAttribute('srcdoc')).toContain('文档乙');
+    expect(screen.queryByTestId('docx-review-toolbar')).toBeNull();
+    expect(screen.queryByTestId('docx-comments-sidebar')).toBeNull();
   });
 });

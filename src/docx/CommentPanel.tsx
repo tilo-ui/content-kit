@@ -19,11 +19,30 @@ export function buildCommentThreads(comments: DocxCommentEntry[]): CommentThread
   const repliesMap = new Map<string, DocxCommentEntry[]>();
   const roots: DocxCommentEntry[] = [];
 
+  const resolveRootAnchor = (cmt: DocxCommentEntry): string | null => {
+    let parentId: string | undefined = cmt.parentAnchorId;
+    if (!parentId || !byAnchor.has(parentId)) return null;
+    const visited = new Set<string>([cmt.anchorId]);
+    let currentRoot: string | null = null;
+    while (parentId && byAnchor.has(parentId)) {
+      if (visited.has(parentId)) {
+        // 遇到环路引用时作为根批注保底展示，防止死循环或静默丢弃
+        return null;
+      }
+      visited.add(parentId);
+      currentRoot = parentId;
+      const parent: DocxCommentEntry | undefined = byAnchor.get(parentId);
+      parentId = parent?.parentAnchorId;
+    }
+    return currentRoot;
+  };
+
   for (const cmt of comments) {
-    if (cmt.parentAnchorId && byAnchor.has(cmt.parentAnchorId)) {
-      const list = repliesMap.get(cmt.parentAnchorId) ?? [];
+    const rootAnchor = resolveRootAnchor(cmt);
+    if (rootAnchor) {
+      const list = repliesMap.get(rootAnchor) ?? [];
       list.push(cmt);
-      repliesMap.set(cmt.parentAnchorId, list);
+      repliesMap.set(rootAnchor, list);
     } else {
       roots.push(cmt);
     }

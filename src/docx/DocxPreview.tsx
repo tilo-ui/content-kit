@@ -263,6 +263,11 @@ export const DocxPreview = React.forwardRef<DocxPreviewHandle, DocxPreviewProps>
       setLoading(true);
       setError(null);
       if (isNewDocument) {
+        setRenderedHtml('');
+        setRenderedRevisions([]);
+        setRenderedComments([]);
+        setPageCount(null);
+        setCurrentPage(1);
         setActiveCommentId(null);
         setActiveRevisionId(null);
         setDrawerOpen(false);
@@ -421,15 +426,22 @@ export const DocxPreview = React.forwardRef<DocxPreviewHandle, DocxPreviewProps>
         if (!showCommentsRef.current) return;
 
         const highlight = target.closest('[data-comment-id]') as HTMLElement | null;
+        let parsedId = Number.NaN;
         if (highlight) {
           const rawId = highlight.getAttribute('data-comment-id');
-          const parsedId = rawId ? Number.parseInt(rawId, 10) : Number.NaN;
-          if (Number.isFinite(parsedId)) {
-            setActiveCommentId(parsedId);
-            setActivePanelTab('comments');
-            highlightCommentInDoc(iframe, doc, parsedId);
-            if (!isWideRef.current) setDrawerOpen(true);
+          parsedId = rawId ? Number.parseInt(rawId, 10) : Number.NaN;
+        } else {
+          const marker = target.closest('a.comment-marker[id^="comment-ref-"]') as HTMLElement | null;
+          const match = marker?.id.match(/^comment-ref-(\d+)$/);
+          if (match) {
+            parsedId = Number.parseInt(match[1], 10);
           }
+        }
+        if (Number.isFinite(parsedId)) {
+          setActiveCommentId(parsedId);
+          setActivePanelTab('comments');
+          highlightCommentInDoc(iframe, doc, parsedId);
+          if (!isWideRef.current) setDrawerOpen(true);
         }
       });
     }, []);
