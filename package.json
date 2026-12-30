@@ -1,6 +1,6 @@
 {
   "name": "@tilo-ui/content-kit",
-  "version": "0.6.13",
+  "version": "0.7.0",
   "description": "Tilo 内容渲染与编辑 SDK：Markdown 静态/增量渲染、内容转换、Tiptap 扩展、Yjs 协同",
   "license": "MIT",
   "repository": {
@@ -45,6 +45,11 @@
       "types": "./dist/mermaid.d.ts",
       "import": "./dist/mermaid.js",
       "require": "./dist/mermaid.cjs"
+    },
+    "./docx": {
+      "types": "./dist/docx.d.ts",
+      "import": "./dist/docx.js",
+      "require": "./dist/docx.cjs"
     },
     "./tiptap": {
       "types": "./dist/tiptap.d.ts",
@@ -101,6 +106,7 @@
     "react-dom": "^19.0.0",
     "react-markdown": "^10.0.0",
     "mermaid": ">=11.0.0 <12",
+    "docxodus": ">=17.0.0 <18",
     "remark-gfm": "^4.0.0",
     "y-websocket": "^3.0.0",
     "yjs": "^13.6.0"
@@ -161,6 +167,9 @@
       "optional": true
     },
     "mermaid": {
+      "optional": true
+    },
+    "docxodus": {
       "optional": true
     },
     "y-websocket": {
