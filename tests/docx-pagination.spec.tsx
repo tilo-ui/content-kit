@@ -122,4 +122,26 @@ describe('/docx 真实版面分页引擎', () => {
     fireEvent.load(iframe);
     expect(onNumPagesChange).toHaveBeenLastCalledWith(null);
   });
+
+  it('500 行长表跨页分页批量测量完整保留全部行与复制表头', () => {
+    const rows = Array.from(
+      { length: 500 },
+      (_, i) => `<tr><td>${i + 1}</td><td>第 ${i + 1} 项证据</td></tr>`,
+    ).join('');
+    const html = `<!DOCTYPE html><html><head></head><body>
+      <div data-section-index="0" data-page-width="595.3" data-page-height="841.9" data-content-height="320">
+        <table><thead><tr><th>序号</th><th>名称</th></tr></thead><tbody>${rows}</tbody></table>
+      </div>
+    </body></html>`;
+
+    const doc = makeDoc(html);
+    const res = paginateDocxDocument(doc, { viewportWidthPx: 900 });
+    expect(res.totalPages).toBeGreaterThan(1);
+    let totalRows = 0;
+    for (const page of res.pages) {
+      expect(page.element.querySelector('thead')?.textContent).toContain('序号');
+      totalRows += page.element.querySelectorAll('tbody tr').length;
+    }
+    expect(totalRows).toBe(500);
+  });
 });

@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:e9e7f7c50da6b238 -->
+<!-- 类型摘要 sha256:cdd0c91656eb3550 -->
 
 ## 运行时导出符号
 
@@ -213,10 +213,27 @@ interface DocxPreviewProps {
     revisions?: DocxRevisionEntry[];
     comments?: DocxCommentEntry[];
     fileName?: string;
+    /** 是否渲染顶部工具栏（默认 true；为 false 时整条工具栏不渲染） */
+    showToolbar?: boolean;
+    /** 是否显示修订与批注数量徽章（默认 false） */
+    showReviewStats?: boolean;
+    /** 是否显示页码指示器与上一页/下一页翻页按钮（默认 true） */
+    showPageNavigation?: boolean;
+    /** 是否显示「分页视图 / 连续阅读」切换按钮（默认 true） */
+    showPaginationToggle?: boolean;
+    /** 是否显示「Word 原貌 / 纯文本视图」切换按钮（默认 true） */
+    showViewModeToggle?: boolean;
+    /** 是否显示「切换定稿视图 / 显示修订痕迹」按钮（默认 true） */
+    showRevisionToggle?: boolean;
+    /** 是否显示「隐藏批注 / 显示批注」按钮（默认 true） */
+    showCommentToggle?: boolean;
+    /** 是否显示窄容器下的「批注与修订」抽屉开关按钮（默认 true） */
+    showSidePanelToggle?: boolean;
     showRevisions?: boolean;
     onShowRevisionsChange?: (show: boolean) => void;
     showComments?: boolean;
     paginated?: boolean;
+    /** 是否默认以分页视图渲染（默认 false，保持纯净流式阅读） */
     defaultPaginated?: boolean;
     onPaginatedChange?: (paginated: boolean) => void;
     viewMode?: DocxViewMode;

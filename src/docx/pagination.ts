@@ -502,6 +502,46 @@ export function paginateDocxDocument(
         usedHeightPx = 0;
       };
 
+      // 批量测量本节全部非纯分页符块高度（每节仅触发 1 次强制布局；表格同步采集表头与行高避免二次克隆）
+      measureHost.innerHTML = '';
+      const measuredBlocks: Array<{ block: HTMLElement; wrapper: HTMLElement; cloned: HTMLElement }> = [];
+      for (const block of blocks) {
+        if (
+          block.classList.contains('page-break') ||
+          block.getAttribute('data-page-break') === 'true'
+        ) {
+          continue;
+        }
+        const wrapper = doc.createElement('div');
+        wrapper.style.display = 'flow-root';
+        const cloned = block.cloneNode(true) as HTMLElement;
+        wrapper.appendChild(cloned);
+        measureHost.appendChild(wrapper);
+        measuredBlocks.push({ block, wrapper, cloned });
+      }
+      const blockHeights = new Map<HTMLElement, number>();
+      const clonedBlocks = new Map<HTMLElement, HTMLElement>();
+      const tableMeasurements = new Map<
+        HTMLElement,
+        { headerHeight: number; rowHeights: number[] }
+      >();
+      for (const { block, wrapper, cloned } of measuredBlocks) {
+        const h = measureElementHeight(wrapper);
+        blockHeights.set(block, h);
+        clonedBlocks.set(block, cloned);
+        if (block.tagName.toUpperCase() === 'TABLE' && h > geometry.contentHeightPx) {
+          const clonedTable = wrapper.firstElementChild as HTMLTableElement | null;
+          if (clonedTable) {
+            const { headerRows: pHeaders, bodyRows: pBodyRows } = getDirectTableSections(clonedTable);
+            let headerHeight = 0;
+            for (const hr of pHeaders) headerHeight += measureElementHeight(hr);
+            const rowHeights = pBodyRows.map((tr) => Math.max(20, measureElementHeight(tr)));
+            tableMeasurements.set(block, { headerHeight, rowHeights });
+          }
+        }
+      }
+      measureHost.innerHTML = '';
+
       for (const block of blocks) {
         if (isExplicitPageBreak(block)) {
           if (currentPage.content.children.length > 0) {
@@ -512,35 +552,22 @@ export function paginateDocxDocument(
           }
         }
 
-        const cloned = block.cloneNode(true) as HTMLElement;
-        measureHost.innerHTML = '';
-        measureHost.appendChild(cloned);
-        const blockHeight = measureElementHeight(cloned);
+        const blockHeight = blockHeights.get(block) ?? 0;
 
-        // 超长表格按直系行跨页拆分并复制表头
+        // 超长表格按直系行跨页拆分并复制表头（直接复用上述单次批量测量的表头与行高）
         if (block.tagName.toUpperCase() === 'TABLE' && blockHeight > geometry.contentHeightPx) {
           const tableEl = block as unknown as HTMLTableElement;
           const { colgroup, headerRows, bodyRows } = getDirectTableSections(tableEl);
-          if (bodyRows.length > 1) {
-            const headerProbe = headerRows.length
-              ? buildTableSlice(doc, tableEl, colgroup, headerRows, [])
-              : null;
-            let headerHeight = 0;
-            if (headerProbe) {
-              measureHost.innerHTML = '';
-              measureHost.appendChild(headerProbe);
-              headerHeight = measureElementHeight(headerProbe);
-            }
+          const measured = tableMeasurements.get(block);
+          if (bodyRows.length > 1 && measured && measured.rowHeights.length === bodyRows.length) {
+            const { headerHeight, rowHeights } = measured;
 
             let pendingRows: HTMLTableRowElement[] = [];
             let sliceHeight = headerHeight;
 
-            for (const row of bodyRows) {
-              const rowClone = row.cloneNode(true) as HTMLTableRowElement;
-              measureHost.innerHTML = '';
-              const probe = buildTableSlice(doc, tableEl, colgroup, [], [rowClone]);
-              measureHost.appendChild(probe);
-              const rowHeight = Math.max(20, measureElementHeight(probe));
+            for (let i = 0; i < bodyRows.length; i++) {
+              const row = bodyRows[i];
+              const rowHeight = rowHeights[i];
 
               const remainingOnPage = geometry.contentHeightPx - usedHeightPx;
               if (
@@ -582,7 +609,8 @@ export function paginateDocxDocument(
           startNewPage();
         }
 
-        currentPage.content.appendChild(block.cloneNode(true));
+        const reusableClone = clonedBlocks.get(block);
+        currentPage.content.appendChild(reusableClone ?? block.cloneNode(true));
         usedHeightPx += blockHeight;
       }
 

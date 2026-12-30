@@ -26,9 +26,10 @@ describe('Demo DocxPage', () => {
     expect(doc.querySelectorAll('.page-box')).toHaveLength(2);
     expect(screen.getByTestId('docx-page-indicator')).toHaveTextContent('第 1 / 2 页');
 
-    // 切到「修订对比」Tab 并切换「无差异样例」
+    // 切到「修订对比」Tab（jsdom 默认宽度 0 走窄屏抽屉入口）并切换「无差异样例」
     fireEvent.click(screen.getByRole('tab', { name: '修订对比' }));
-    expect(screen.getByTestId('docx-compare-changes')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('docx-compare-toggle-changes-btn'));
+    expect(screen.getByTestId('docx-compare-changes-drawer')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: '无差异样例' }));
     expect(screen.getByTestId('docx-compare-no-diff')).toBeInTheDocument();
 
@@ -71,9 +72,10 @@ describe('Demo DocxPage', () => {
     const pageNumbers = Array.from(doc.querySelectorAll('.page-number')).map((el) => el.textContent);
     expect(pageNumbers).toEqual(['Page 1 / 2', 'Page 2 / 2']);
 
-    // 切到 Revision Compare 并验证英文徽章、按钮与 No Diff
+    // 切到 Revision Compare（jsdom 默认宽度 0 走窄屏抽屉）并验证英文徽章、按钮与 No Diff
     fireEvent.click(screen.getByRole('tab', { name: 'Revision Compare' }));
-    const changesPanel = screen.getByTestId('docx-compare-changes');
+    fireEvent.click(screen.getByTestId('docx-compare-toggle-changes-btn'));
+    const changesPanel = screen.getByTestId('docx-compare-changes-drawer');
     expect(changesPanel).toHaveTextContent('Revision Comparison (3)');
     expect(changesPanel).toHaveTextContent('Modified');
     expect(changesPanel).toHaveTextContent('Inserted');

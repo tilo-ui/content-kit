@@ -156,18 +156,39 @@ const sampleRevs: DocxRevisionEntry[] = [
 
 const buf = (tag: number) => new Uint8Array([0x50, 0x4b, 0x03, 0x04, tag]).buffer;
 const originalWorker = globalThis.Worker;
+const originalResizeObserver = globalThis.ResizeObserver;
+let mockObservedWidth = 960;
+
+class CompareMockResizeObserver {
+  private cb: ResizeObserverCallback;
+  constructor(cb: ResizeObserverCallback) {
+    this.cb = cb;
+  }
+  observe(target: Element) {
+    Object.defineProperty(target, 'clientWidth', { configurable: true, get: () => mockObservedWidth });
+    this.cb(
+      [{ target, contentRect: { width: mockObservedWidth } as DOMRectReadOnly } as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+}
 
 beforeEach(() => {
   resetDocxEngineForTests();
   CompareMockWorker.instances = [];
   CompareMockWorker.failCompare = false;
   CompareMockWorker.returnRevisions = sampleRevs;
+  mockObservedWidth = 960;
   globalThis.Worker = CompareMockWorker as unknown as typeof Worker;
+  globalThis.ResizeObserver = CompareMockResizeObserver as unknown as typeof ResizeObserver;
 });
 
 afterEach(() => {
   resetDocxEngineForTests();
   globalThis.Worker = originalWorker;
+  globalThis.ResizeObserver = originalResizeObserver;
   vi.restoreAllMocks();
 });
 
@@ -391,5 +412,31 @@ describe('@tilo-ui/content-kit/docx 修订对比与协议工具', () => {
     expect(screen.getByTestId('docx-compare-non-text-diff')).toHaveTextContent(
       'Detected 1 formatting or structural revision(s) (no text changes)',
     );
+  });
+
+  it('连续模式下对比视图仅渲染外层一条工具栏，首帧 0 宽不闪侧栏且变更卡片支持键盘激活', () => {
+    // 连续模式下内层 DocxPreview 不应渲染空工具栏
+    const { unmount } = render(
+      <DocxComparePreview html="<p>对比正文</p>" revisions={sampleRevs} />,
+    );
+    expect(screen.getByTestId('docx-compare-toolbar')).toBeInTheDocument();
+    expect(screen.queryByTestId('docx-review-toolbar')).toBeNull();
+
+    // 变更卡片支持 role="button"、tabIndex=0 与 Enter/Space 键盘操作
+    const card = screen.getByTestId('docx-compare-change-chg-1');
+    expect(card).toHaveAttribute('role', 'button');
+    expect(card).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(card, { key: 'Enter' });
+    expect(card).toHaveAttribute('data-active', 'true');
+    const card2 = screen.getByTestId('docx-compare-change-chg-2');
+    fireEvent.keyDown(card2, { key: ' ' });
+    expect(card2).toHaveAttribute('data-active', 'true');
+
+    // 首帧容器宽度为 0（全新挂载且未观测到非 0 宽度）时不渲染宽屏侧栏，避免闪烁
+    unmount();
+    mockObservedWidth = 0;
+    render(<DocxComparePreview html="<p>首帧正文</p>" revisions={sampleRevs} />);
+    expect(screen.queryByTestId('docx-compare-changes')).toBeNull();
+    expect(screen.getByTestId('docx-compare-toggle-changes-btn')).toBeInTheDocument();
   });
 });

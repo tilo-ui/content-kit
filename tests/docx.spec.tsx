@@ -226,6 +226,8 @@ describe('@tilo-ui/content-kit/docx', () => {
         data={buf}
         workerUrl="/docxodus/docxodus.worker.js"
         wasmBasePath="/docxodus/wasm/"
+        defaultPaginated={false}
+        showPaginationToggle={false}
         onNumPagesChange={onNumPagesChange}
         onStatsChange={onStatsChange}
         testId="docx-preview"
@@ -278,7 +280,7 @@ describe('@tilo-ui/content-kit/docx', () => {
       />,
     );
 
-    await waitFor(() => expect(screen.getByTestId('docx-review-toolbar')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('docx-comments-sidebar')).toBeInTheDocument());
     const worker = MockWorker.instances[0];
     const convertCall = worker.messages.find((m) => m.type === 'convertDocxToHtml');
     expect(convertCall?.options).toMatchObject({
@@ -294,8 +296,8 @@ describe('@tilo-ui/content-kit/docx', () => {
       documentLanguage: 'zh-CN',
     });
 
-    expect(screen.getByTestId('docx-review-toolbar')).toHaveTextContent('修订 1');
-    expect(screen.getByTestId('docx-review-toolbar')).toHaveTextContent('批注 2');
+    expect(screen.getByTestId('docx-review-toolbar')).not.toHaveTextContent('修订 1');
+    expect(screen.getByTestId('docx-review-toolbar')).not.toHaveTextContent('批注 2');
     expect(screen.getByTestId('docx-comments-sidebar')).toBeInTheDocument();
     expect(screen.getByText('请核对违约金上限')).toBeInTheDocument();
     expect(screen.getByText('同意按 20% 封顶')).toBeInTheDocument();
@@ -303,7 +305,9 @@ describe('@tilo-ui/content-kit/docx', () => {
 
     const iframe = screen.getByTestId('docx-preview-iframe') as HTMLIFrameElement;
     const doc = hydrateIframeDoc(iframe);
-    const highlight = doc.querySelector<HTMLElement>('span.comment-highlight[data-comment-id="1"]')!;
+    const highlight = doc.querySelector<HTMLElement>(
+      'span.comment-highlight[data-comment-id="1"]',
+    )!;
     expect(highlight.getAttribute('title')).toBeNull();
 
     // 侧栏点击批注定位正文
@@ -366,6 +370,7 @@ describe('@tilo-ui/content-kit/docx', () => {
         data={sampleBuffer(31)}
         workerUrl="/docxodus/docxodus.worker.js"
         wasmBasePath="/docxodus/wasm/"
+        defaultPaginated={false}
       />,
     );
     await waitFor(() => expect(screen.getByTestId('docx-comments-sidebar')).toBeInTheDocument());
@@ -412,6 +417,7 @@ describe('@tilo-ui/content-kit/docx', () => {
           data={sampleBuffer(41)}
           workerUrl="/docxodus/docxodus.worker.js"
           wasmBasePath="/docxodus/wasm/"
+          defaultPaginated={false}
         />
       </div>,
     );
@@ -651,6 +657,7 @@ describe('@tilo-ui/content-kit/docx', () => {
         html={'<!DOCTYPE html><html><head></head><body><p data-anchor="anchor001" data-source-anchor-id="p:body:anchor001">新增条款</p><p data-anchor="anchor002">删除旧文</p></body></html>'}
         revisions={mixedRevs}
         comments={SAMPLE_COMMENTS}
+        defaultPaginated={false}
         onResolveRevisions={onResolveRevisions}
       />,
     );
@@ -839,7 +846,9 @@ describe('@tilo-ui/content-kit/docx', () => {
       marker.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
     await waitFor(() => expect(screen.getByTestId('docx-comments-drawer')).toBeInTheDocument());
-    expect(doc.querySelector('[data-comment-id="1"]')?.classList.contains('tk-docx-active-hit')).toBe(true);
+    expect(
+      doc.querySelector('[data-comment-id="1"]')?.classList.contains('tk-docx-active-hit'),
+    ).toBe(true);
   });
 
   it('批注二级及更深回复全部归属根线程渲染，且环路引用安全不死循环', async () => {
@@ -933,6 +942,8 @@ describe('@tilo-ui/content-kit/docx', () => {
         data={sampleBuffer(8)}
         workerUrl="/docxodus/docxodus.worker.js"
         wasmBasePath="/docxodus/wasm/"
+        showPaginationToggle={false}
+        showPageNavigation={false}
       />,
     );
     await waitFor(() => expect(resolveSecond).not.toBeNull());
@@ -948,5 +959,185 @@ describe('@tilo-ui/content-kit/docx', () => {
     expect(screen.getByTestId('docx-preview-iframe').getAttribute('srcdoc')).toContain('文档乙');
     expect(screen.queryByTestId('docx-review-toolbar')).toBeNull();
     expect(screen.queryByTestId('docx-comments-sidebar')).toBeNull();
+  });
+
+  it('只读传入受控 paginated={false}（无 onPaginatedChange 与审阅标记）时不渲染空工具栏', () => {
+    render(<DocxPreview html="<p>纯净正文</p>" paginated={false} />);
+    expect(screen.getByTestId('docx-preview-iframe')).toBeInTheDocument();
+    expect(screen.queryByTestId('docx-review-toolbar')).toBeNull();
+  });
+
+  it('工具栏显隐控制：默认流式且隐藏数量徽章，支持仅保留定稿切换或完全隐藏工具栏', async () => {
+    observedWidth = 520;
+    const renderMarkdownView = vi.fn((h: string) => <div data-testid="md-slot">{h}</div>);
+    const { rerender } = render(
+      <DocxPreview
+        html={'<!DOCTYPE html><html><head></head><body><div data-section-index="0" data-page-width="595.3" data-page-height="841.9"><p>正文</p></div></body></html>'}
+        revisions={SAMPLE_REVISIONS}
+        comments={SAMPLE_COMMENTS}
+        onShowRevisionsChange={vi.fn()}
+        renderMarkdownView={renderMarkdownView}
+        showReviewStats={false}
+        showPageNavigation={false}
+        showPaginationToggle={false}
+        showViewModeToggle={false}
+        showCommentToggle={false}
+        showSidePanelToggle={false}
+        showRevisionToggle
+      />,
+    );
+
+    const toolbar = await screen.findByTestId('docx-review-toolbar');
+    expect(toolbar).toHaveTextContent('切换定稿视图');
+    expect(toolbar).not.toHaveTextContent('修订 1');
+    expect(toolbar).not.toHaveTextContent('批注 2');
+    expect(screen.queryByTestId('docx-toggle-pagination')).toBeNull();
+    expect(screen.queryByTestId('docx-page-indicator')).toBeNull();
+    expect(screen.queryByTestId('docx-view-mode-markdown')).toBeNull();
+    expect(screen.queryByTestId('docx-toggle-comments')).toBeNull();
+    expect(screen.queryByTestId('docx-expand-comments-btn')).toBeNull();
+
+    // 开启 showReviewStats 时恢复显示修订/批注数量
+    rerender(
+      <DocxPreview
+        html={'<!DOCTYPE html><html><head></head><body><p>正文</p></body></html>'}
+        revisions={SAMPLE_REVISIONS}
+        comments={SAMPLE_COMMENTS}
+        onShowRevisionsChange={vi.fn()}
+        showReviewStats
+      />,
+    );
+    expect(screen.getByTestId('docx-review-toolbar')).toHaveTextContent('修订 1');
+    expect(screen.getByTestId('docx-review-toolbar')).toHaveTextContent('批注 2');
+
+    // showToolbar={false} 彻底隐藏整条工具栏
+    rerender(
+      <DocxPreview
+        html={'<!DOCTYPE html><html><head></head><body><p>正文</p></body></html>'}
+        revisions={SAMPLE_REVISIONS}
+        comments={SAMPLE_COMMENTS}
+        onShowRevisionsChange={vi.fn()}
+        showToolbar={false}
+      />,
+    );
+    expect(screen.queryByTestId('docx-review-toolbar')).toBeNull();
+
+    // 无修订时仅开启 showRevisionToggle 也不渲染空工具栏
+    rerender(
+      <DocxPreview
+        html={'<!DOCTYPE html><html><head></head><body><p>纯净正文</p></body></html>'}
+        revisions={[]}
+        comments={SAMPLE_COMMENTS}
+        showReviewStats={false}
+        showPageNavigation={false}
+        showPaginationToggle={false}
+        showViewModeToggle={false}
+        showCommentToggle={false}
+        showSidePanelToggle={false}
+        showRevisionToggle
+      />,
+    );
+    expect(screen.queryByTestId('docx-review-toolbar')).toBeNull();
+  });
+
+  it('切文档 A→B（未完成）→切回 A 时重新拉取修订与批注，避免侧栏与统计为空', async () => {
+    const bufA = sampleBuffer(51);
+    const bufB = sampleBuffer(52);
+    let revCalls = 0;
+    let cmtCalls = 0;
+    let resolveB: (() => void) | null = null;
+    const onStatsChange = vi.fn();
+
+    MockWorker.handler = (msg, post) => {
+      const isB = msg.documentBytes?.[4] === 52;
+      if (msg.type === 'convertDocxToHtml') {
+        if (isB) {
+          resolveB = () =>
+            post({
+              id: msg.id,
+              type: 'convertDocxToHtml',
+              success: true,
+              html: '<!DOCTYPE html><html><head></head><body><p>文档B</p></body></html>',
+            });
+        } else {
+          queueMicrotask(() =>
+            post({
+              id: msg.id,
+              type: 'convertDocxToHtml',
+              success: true,
+              html: '<!DOCTYPE html><html><head></head><body><p>文档A</p></body></html>',
+            }),
+          );
+        }
+        return true;
+      }
+      if (msg.type === 'getRevisions') {
+        if (!isB) revCalls += 1;
+        queueMicrotask(() =>
+          post({
+            id: msg.id,
+            type: 'getRevisions',
+            success: true,
+            revisions: isB ? [] : SAMPLE_REVISIONS,
+          }),
+        );
+        return true;
+      }
+      if (msg.type === 'getComments') {
+        if (!isB) cmtCalls += 1;
+        queueMicrotask(() =>
+          post({
+            id: msg.id,
+            type: 'getComments',
+            success: true,
+            comments: isB ? [] : SAMPLE_COMMENTS,
+          }),
+        );
+        return true;
+      }
+      return false;
+    };
+
+    const { rerender } = render(
+      <DocxPreview
+        data={bufA}
+        workerUrl="/docxodus/docxodus.worker.js"
+        wasmBasePath="/docxodus/wasm/"
+        onStatsChange={onStatsChange}
+      />,
+    );
+    await waitFor(() => expect(screen.getByTestId('docx-comments-sidebar')).toBeInTheDocument());
+    expect(revCalls).toBe(1);
+    expect(cmtCalls).toBe(1);
+
+    // 切至 B（挂起不返回），立即切回 A
+    rerender(
+      <DocxPreview
+        data={bufB}
+        workerUrl="/docxodus/docxodus.worker.js"
+        wasmBasePath="/docxodus/wasm/"
+        onStatsChange={onStatsChange}
+      />,
+    );
+    await waitFor(() => expect(resolveB).not.toBeNull());
+
+    onStatsChange.mockClear();
+    rerender(
+      <DocxPreview
+        data={bufA}
+        workerUrl="/docxodus/docxodus.worker.js"
+        wasmBasePath="/docxodus/wasm/"
+        onStatsChange={onStatsChange}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('docx-comments-sidebar')).toBeInTheDocument());
+    expect(revCalls).toBe(2);
+    expect(cmtCalls).toBe(2);
+    expect(onStatsChange).toHaveBeenCalledWith({
+      revisionsCount: SAMPLE_REVISIONS.length,
+      commentsCount: SAMPLE_COMMENTS.length,
+      hasReviewMarks: true,
+    });
   });
 });

@@ -14,6 +14,7 @@ import { formatChineseDate } from './CommentPanel';
 import { mergeRevisionsToChanges } from './compareUtils';
 import { buildDocxConversionOptions, DocxPreview } from './DocxPreview';
 import { getDocxEngineClient, invalidateDocxEngine } from './engine';
+import { DOCX_WIDE_BREAKPOINT_PX, sanitizeDocxError, useContainerWidth } from './hooks';
 import { getDocxMessages } from './i18n';
 import type {
   DocxCompareChangeItem,
@@ -21,8 +22,6 @@ import type {
   DocxPreviewHandle,
   DocxRevisionEntry,
 } from './types';
-
-const WIDE_BREAKPOINT_PX = 760;
 
 export function DocxComparePreview({
   originalData = null,
@@ -72,7 +71,7 @@ export function DocxComparePreview({
 
   const isControlledHtml = typeof controlledHtml === 'string';
 
-  const [containerWidth, setContainerWidth] = React.useState(0);
+  const containerWidth = useContainerWidth(rootRef);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [retryTick, setRetryTick] = React.useState(0);
   const [internalShowRevisions, setInternalShowRevisions] = React.useState(true);
@@ -86,28 +85,12 @@ export function DocxComparePreview({
 
   const showRevisions = controlledShowRevisions ?? internalShowRevisions;
   const paginated = controlledPaginated ?? internalPaginated;
-  const isWide = containerWidth === 0 || containerWidth >= WIDE_BREAKPOINT_PX;
+  const isWide = containerWidth >= DOCX_WIDE_BREAKPOINT_PX;
 
   const onCompareCompleteRef = React.useRef(onCompareComplete);
   const onCompareErrorRef = React.useRef(onCompareError);
   onCompareCompleteRef.current = onCompareComplete;
   onCompareErrorRef.current = onCompareError;
-
-  React.useEffect(() => {
-    const node = rootRef.current;
-    if (!node) return;
-    const updateWidth = (fallback?: number) => {
-      const w = node.clientWidth || fallback || 0;
-      if (w > 0) setContainerWidth(w);
-    };
-    updateWidth();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) => {
-      updateWidth(entries[0]?.contentRect?.width);
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
 
   const html = isControlledHtml ? (controlledHtml ?? '') : renderedHtml;
   const revisions = isControlledHtml ? (controlledRevisions ?? []) : renderedRevisions;
@@ -217,11 +200,8 @@ export function DocxComparePreview({
       } catch (err) {
         if (seq !== seqRef.current || controller.signal.aborted) return;
         if (err instanceof Error && err.name === 'AbortError') return;
-        const normalized = err instanceof Error ? err : new Error(t.compareFailed);
-        const safeMsg = /wasm|worker|docxodus/i.test(normalized.message)
-          ? t.compareFailed
-          : normalized.message || t.compareFailed;
-        setError(safeMsg);
+        const { normalized, safeMessage } = sanitizeDocxError(err, t.compareFailed);
+        setError(safeMessage);
         setLoading(false);
         onCompareErrorRef.current?.(normalized);
       }
@@ -311,10 +291,20 @@ export function DocxComparePreview({
             return (
               <div
                 key={item.changeId}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isActive}
                 data-testid={`${testId}-change-${item.changeId}`}
                 data-active={isActive ? 'true' : 'false'}
                 className={`tk-docx-comment-card${isActive ? ' tk-docx-comment-card-active' : ''}`}
                 onClick={() => handleLocateChange(item)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleLocateChange(item);
+                  }
+                }}
               >
                 <div className="tk-docx-comment-header">
                   <span className={`tk-docx-rev-badge ${badgeClass}`}>{typeLabel}</span>
