@@ -109,7 +109,7 @@ probe_remote() {
 }
 
 ls_remote() {
-  run_git ls-remote "$REMOTE" "$1" 2>/dev/null || true
+  run_git ls-remote "$REMOTE" "$@" 2>/dev/null || true
 }
 
 probe_remote
@@ -128,7 +128,7 @@ fi
 
 if [ -n "$SYNC_TAG" ]; then
   TARGET_REF="refs/tags/${SYNC_TAG}"
-  REMOTE_OUT="$(ls_remote "$TARGET_REF")"
+  REMOTE_OUT="$(ls_remote "$TARGET_REF" "${TARGET_REF}^{}")"
   REMOTE_SHA="$(printf '%s\n' "$REMOTE_OUT" | awk -v peeled="${TARGET_REF}^{}" -v plain="$TARGET_REF" \
     '$2 == peeled {p = $1} $2 == plain {q = $1} END {print (p ? p : q)}')"
 
