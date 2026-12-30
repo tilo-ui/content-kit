@@ -10,6 +10,14 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.7.2] - 2026-12-31
+
+### 新增与修复
+
+- **`/docx` 工具栏精细显隐与模块拆分**：`DocxPreviewProps` 新增 8 个可选控制字段（`showToolbar`、`showReviewStats`、`showPageNavigation`、`showPaginationToggle`、`showViewModeToggle`、`showRevisionToggle`、`showCommentToggle`、`showSidePanelToggle`）；拆出 `DocxToolbar`、`DocxSidePanel`、`hooks` 与 `useDocxRenderPipeline`，严格按实际可见项决定是否渲染工具栏（杜绝空条）。
+- **`/docx` 状态机与分页性能优化**：切换文档起始同步置 `loadedDataRef.current = null`，修复 A→B→A 竞态切换及首次加载中途切选项时漏拉取修订/批注与统计回调的缺陷；`pagination.ts` 改为每节批量测高并复用克隆节点（消除非拆分块二次 `cloneNode(true)`）；恢复 `defaultPaginated = false` 默认流式阅读以兼容纯净纸面场景（显式传 `defaultPaginated` 仍可默认分页）。
+- **`/docx` 交互与无障碍**：`DocxComparePreview` 统一宽窄阈值口径（首帧 0 宽不闪侧栏），变更卡片补齐 `role="button"`、`tabIndex`、`aria-pressed` 与 `Enter`/`Space` 键盘操作。
+
 ## [0.7.1] - 2026-12-30
 
 ### 修复

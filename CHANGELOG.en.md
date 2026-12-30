@@ -10,6 +10,14 @@ Conventions:
 - Release gate: `scripts/publish-content-kit.sh` checks that a section for the current version exists in `CHANGELOG.md` and aborts if missing.
 - Machine-readable public API snapshots live in `api/*.api.md` (verified by `pnpm api:check`).
 
+## [0.7.2] - 2026-12-31
+
+### Added & Fixed
+
+- **`/docx` granular toolbar controls & decomposition:** added 8 optional `DocxPreviewProps` flags (`showToolbar`, `showReviewStats`, `showPageNavigation`, `showPaginationToggle`, `showViewModeToggle`, `showRevisionToggle`, `showCommentToggle`, `showSidePanelToggle`); extracted `DocxToolbar`, `DocxSidePanel`, `hooks`, and `useDocxRenderPipeline`; toolbar returns `null` when no controls/stats are visible.
+- **`/docx` render state machine & pagination perf:** reset `loadedDataRef.current = null` immediately on document switch so A→B→A races and mid-load option toggles always re-fetch revisions/comments and stats; `pagination.ts` batches per-section measurement and reuses cloned nodes instead of cloning non-split blocks twice; restored `defaultPaginated = false` clean streaming default (explicit `defaultPaginated` keeps paginated startup).
+- **`/docx` responsiveness & a11y:** aligned `DocxComparePreview` wide-layout breakpoint (no sidebar flash at width 0) and added keyboard accessibility (`role="button"`, `tabIndex`, `aria-pressed`, `Enter`/`Space`) to change cards.
+
 ## [0.7.1] - 2026-12-30
 
 ### Fixed
