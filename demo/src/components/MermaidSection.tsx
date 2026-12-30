@@ -1,32 +1,38 @@
 /**
- * MermaidSection — /mermaid 子入口演示
- *
- * 左侧用 MarkdownContent 渲染一段 ```mermaid 围栏，宿主把 code 渲染器换成
- * MermaidDiagram；右侧故意写一段错误语法，观察源码回退与重试。
- * 推流按钮逐片追加源码：未闭合时 hasNextChunk=true，只显示源码占位；
- * 闭合后组件只渲染一次 SVG。主题切换通过外层注入 --tk-* token，组件用
- * theme="auto" 自动跟随，不依赖硬编码亮/暗主题。
+ * MermaidSection — /mermaid 子入口演示（中英双语）
  */
 import { Children, useEffect, useMemo, useState, type CSSProperties, type ComponentType } from 'react';
 import type { Components } from 'react-markdown';
 import { MarkdownContent, defaultMarkdownComponents } from '@tilo-ui/content-kit/markdown';
 import { MermaidDiagram } from '@tilo-ui/content-kit/mermaid';
 import { themeStyle } from '@tilo-ui/content-kit/theme';
+import { useLocale } from '../i18n';
 import DemoCard from './DemoCard';
 import { CodeSample } from './CodeSample';
 import Accordion from './Accordion';
 import { SNIPPETS } from '../data/snippets';
 
-const STREAM_CODE = `graph TD
+const STREAM_CODE_ZH = `graph TD
   A[收到 SSE 分片] --> B{代码围栏闭合?}
   B -- 是 --> C[动态 import mermaid]
   C --> D[串行 parse + render]
   D --> E[替换为 SVG]
   B -- 否 --> F[源码占位，不渲染]`;
 
-const ERROR_CODE = `graph TD
+const STREAM_CODE_EN = `graph TD
+  A[Receive SSE chunk] --> B{Fence closed?}
+  B -- Yes --> C[Dynamic import mermaid]
+  C --> D[Serialized parse + render]
+  D --> E[Swap to SVG]
+  B -- No --> F[Show source placeholder]`;
+
+const ERROR_CODE_ZH = `graph TD
   A[开始] --> B{判断}
   B -->|是| C[这里故意漏掉节点] -->`;
+
+const ERROR_CODE_EN = `graph TD
+  A[Start] --> B{Check}
+  B -->|Yes| C[Missing target node] -->`;
 
 const DARK_TOKENS = {
   'text-main': '#e5e7eb',
@@ -39,11 +45,13 @@ const DARK_TOKENS = {
   'surface-low': '#1b2540',
 } as const;
 
-function buildMarkdown(code: string, closed: boolean): string {
+function buildMarkdown(code: string, closed: boolean, isEn: boolean): string {
   return [
-    '### Mermaid 代码块',
+    isEn ? '### Mermaid Code Block' : '### Mermaid 代码块',
     '',
-    '这段围栏由 `MarkdownContent` 解析；宿主把 `language-mermaid` 的 code 渲染器换成 `MermaidDiagram`。',
+    isEn
+      ? 'Parsed by `MarkdownContent`; the host replaces `language-mermaid` code blocks with `MermaidDiagram`.'
+      : '这段围栏由 `MarkdownContent` 解析；宿主把 `language-mermaid` 的 code 渲染器换成 `MermaidDiagram`。',
     '',
     '```mermaid',
     `${code}${closed ? '\n```' : ''}`,
@@ -51,24 +59,34 @@ function buildMarkdown(code: string, closed: boolean): string {
 }
 
 export function MermaidSection() {
+  const isEn = useLocale() === 'en';
+  const streamCode = isEn ? STREAM_CODE_EN : STREAM_CODE_ZH;
+  const errorCode = isEn ? ERROR_CODE_EN : ERROR_CODE_ZH;
+
   const [emitted, setEmitted] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [dark, setDark] = useState(false);
-  const done = emitted >= STREAM_CODE.length;
-  const partialCode = STREAM_CODE.slice(0, emitted);
+
+  useEffect(() => {
+    setEmitted(0);
+    setPlaying(false);
+  }, [isEn]);
+
+  const done = emitted >= streamCode.length;
+  const partialCode = streamCode.slice(0, emitted);
   const content = useMemo(
-    () => buildMarkdown(partialCode, done),
-    [partialCode, done],
+    () => buildMarkdown(partialCode, done, isEn),
+    [partialCode, done, isEn],
   );
   const themeResult = useMemo(() => themeStyle(dark ? DARK_TOKENS : {}), [dark]);
 
   useEffect(() => {
     if (!playing || done) return;
     const timer = window.setInterval(() => {
-      setEmitted((prev) => Math.min(prev + 6, STREAM_CODE.length));
+      setEmitted((prev) => Math.min(prev + 6, streamCode.length));
     }, 50);
     return () => window.clearInterval(timer);
-  }, [playing, done]);
+  }, [playing, done, streamCode.length]);
 
   const onPlay = () => {
     if (done) {
@@ -86,7 +104,7 @@ export function MermaidSection() {
 
   const onFinish = () => {
     setPlaying(false);
-    setEmitted(STREAM_CODE.length);
+    setEmitted(streamCode.length);
   };
 
   const components = useMemo<Components>(() => {
@@ -113,34 +131,52 @@ export function MermaidSection() {
     };
   }, [done]);
 
-  const progress = Math.round((emitted / STREAM_CODE.length) * 100);
+  const progress = Math.round((emitted / Math.max(streamCode.length, 1)) * 100);
 
   return (
     <DemoCard
       id="mermaid"
       entry="/mermaid"
-      title="Mermaid 图表"
+      title={isEn ? 'Mermaid Diagrams' : 'Mermaid 图表'}
       description={
-        <>
-          独立子入口，按需加载：只有导入 <code>/mermaid</code> 且宿主安装了
-          <code>mermaid</code> 时才拉起运行时。未闭合代码块先显示源码，闭合后渲染；
-          语法错误回退为可复制的源码，页面其余内容不受影响。
-        </>
+        isEn ? (
+          <>
+            Independent sub-entry loaded on demand: <code>mermaid</code> is imported dynamically on
+            the client only after the fence closes. Syntax errors fall back to copyable source text
+            without affecting surrounding content.
+          </>
+        ) : (
+          <>
+            独立子入口，按需加载：只有导入 <code>/mermaid</code> 且宿主安装了
+            <code>mermaid</code> 时才拉起运行时。未闭合代码块先显示源码，闭合后渲染；
+            语法错误回退为可复制的源码，页面其余内容不受影响。
+          </>
+        )
       }
     >
       <div className="demo-toolbar">
         <div className="demo-controls">
           <button className="btn" onClick={onPlay}>
-            {done ? '重播' : playing ? '暂停' : '开始推流'}
+            {done
+              ? isEn
+                ? 'Replay'
+                : '重播'
+              : playing
+                ? isEn
+                  ? 'Pause'
+                  : '暂停'
+                : isEn
+                  ? 'Start stream'
+                  : '开始推流'}
           </button>
           <button className="btn ghost" onClick={onReset}>
-            重置
+            {isEn ? 'Reset' : '重置'}
           </button>
           <button className="btn ghost" onClick={onFinish}>
-            直接完成
+            {isEn ? 'Complete now' : '直接完成'}
           </button>
           <button className="btn ghost" onClick={() => setDark((prev) => !prev)}>
-            {dark ? '亮色' : '暗色'}
+            {dark ? (isEn ? 'Light' : '亮色') : isEn ? 'Dark' : '暗色'}
           </button>
         </div>
       </div>
@@ -150,8 +186,18 @@ export function MermaidSection() {
           <div className="demo-progress-fill" style={{ width: `${progress}%` }} />
         </div>
         <span className="demo-progress-text">
-          {done ? '围栏已闭合' : playing ? '推流中' : '待开始'} ·{' '}
-          {emitted}/{STREAM_CODE.length} 字符
+          {done
+            ? isEn
+              ? 'Fence closed'
+              : '围栏已闭合'
+            : playing
+              ? isEn
+                ? 'Streaming'
+                : '推流中'
+              : isEn
+                ? 'Ready'
+                : '待开始'}{' '}
+          · {emitted}/{streamCode.length} {isEn ? 'chars' : '字符'}
         </span>
       </div>
 
@@ -162,22 +208,30 @@ export function MermaidSection() {
       >
         <div className="mermaid-demo-grid">
           <div className="mermaid-demo-pane">
-            <span className="pane-label">Markdown 代码块 → MermaidDiagram</span>
+            <span className="pane-label">
+              {isEn ? 'Markdown fence → MermaidDiagram' : 'Markdown 代码块 → MermaidDiagram'}
+            </span>
             <MarkdownContent content={content} components={components} openLinksInNewTab={false} />
           </div>
           <div className="mermaid-demo-pane">
-            <span className="pane-label">错误回退（源码可复制、可重试）</span>
-            <MermaidDiagram code={ERROR_CODE} theme="auto" />
+            <span className="pane-label">
+              {isEn ? 'Error fallback (copyable source & retry)' : '错误回退（源码可复制、可重试）'}
+            </span>
+            <MermaidDiagram code={errorCode} theme="auto" />
           </div>
         </div>
       </div>
 
       <Accordion
         id="mermaid-code"
-        title="接入代码"
-        summary="宿主在 /markdown 的 code 组件里识别 language-mermaid 并替换"
+        title={isEn ? 'Integration snippet' : '接入代码'}
+        summary={
+          isEn
+            ? 'Replace language-mermaid inside the /markdown code renderer.'
+            : '宿主在 /markdown 的 code 组件里识别 language-mermaid 并替换'
+        }
       >
-        <CodeSample code={SNIPPETS.mermaid} label="/mermaid 接入" />
+        <CodeSample code={SNIPPETS.mermaid} label={isEn ? '/mermaid setup' : '/mermaid 接入'} />
       </Accordion>
     </DemoCard>
   );

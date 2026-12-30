@@ -1,5 +1,7 @@
 # `src/legal` — 中国法律文书域规则
 
+简体中文 | [English](./README.en.md)
+
 本目录是 `@tilo-ui/content-kit/legal` 入口的实现，只处理**中文法律文书书写习惯**带来的 Markdown 解析与完整性判定问题。
 
 - 纯函数、同步执行、可在 SSR 环境运行，不触碰 DOM、网络与文件系统。

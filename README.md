@@ -1,5 +1,7 @@
 # @tilo-ui/content-kit
 
+简体中文 | [English](./README.en.md)
+
 > 为 AI Agent 前端而生的内容渲染与编辑 SDK —— 把 SSE 流式 Markdown 渲染、HTML⇄Markdown 转换、Tiptap 表格、Yjs 协同与法律文书规则，做成可复用的开源积木。
 
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
@@ -15,7 +17,7 @@
 
 ## ✨ 特性
 
-- 🧩 **多入口、按需引入**：`/content` `/convert` `/legal` `/markdown` `/mermaid` `/tiptap` `/collab` `/theme`，各入口彼此独立。
+- 🧩 **多入口、按需引入**：`/content` `/convert` `/legal` `/markdown` `/mermaid` `/docx` `/tiptap` `/collab` `/theme`，各入口彼此独立。
 - 🌊 **SSE 流式 Markdown 渲染**：为 AI Agent 后端的 SSE 输出而生，静态与增量（流式）渲染同源，边收边渲染，零闪烁。
 - 🔁 **HTML ⇄ Markdown 双向转换**：`marked` + `turndown` 只在真正需要时引入。
 - 🧰 **开箱即用的富文本编辑器**：`RichEditor` + `EditorToolbar` 内置格式工具栏（默认按类别折叠为菜单，可 `hiddenToolbarItems` 按项裁剪）、表格气泡菜单、`ResizableTable` 列宽持久化与 Markdown 双向回写。
@@ -55,10 +57,11 @@ const { style } = themeStyle(profile.tokens);
 | 入口 | 负责 |
 | --- | --- |
 | `/content` | 形态判定、HTML 清洗、表格列宽算法（零 React） |
-| `/convert` | HTML ⇄ Markdown 转换 |
+| `/convert` | HTML ⇄ Markdown 转换（`htmlToMarkdown` 支持 `colspan` 合并表头与嵌套表隔离，`projectDocxHtmlToMarkdown` 提取复杂表与样式对齐） |
 | `/legal` | 中国法律文书域规则（零依赖） |
-| `/markdown` | 统一 Markdown 渲染（静态 / 流式同源） |
+| `/markdown` | 统一 Markdown 渲染（静态 / 流式同源）、`DocxMarkdownProjection` 富表格投影及审阅报告标签 Preset（`REVIEW_CUSTOM_TAGS` / `createReviewTagComponents`） |
 | `/mermaid` | Mermaid 图表渲染（独立子入口，运行时动态加载 mermaid） |
+| `/docx` | Word（`.docx`）审阅预览、修订面板、`DocxComparePreview` 双文档修订对比与受控直渲（零可选 peer 静态耦合，由宿主注入 `workerUrl` / `wasmBasePath`） |
 | `/tiptap` | 富文本编辑器基座（`RichEditor` / `EditorToolbar` / `ResizableTable` / `VoiceInputButton`）与可持久化列宽表格扩展 |
 | `/collab` | Yjs 协同装配（撤销隔离、awareness） |
 | `/theme` | 主题 token 契约（`themeStyle()`） |

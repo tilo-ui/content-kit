@@ -1860,11 +1860,51 @@ body {
   border-bottom: 1px solid var(--site-border);
 }
 
+.page-kicker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+
 .page-kicker {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 14px;
+  margin: 0;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--site-border);
+  border-radius: 999px;
+  background: var(--site-surface);
+}
+
+.lang-switch-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--site-muted);
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lang-switch-link:hover {
+  color: var(--site-ink);
+}
+
+.lang-switch-link.active {
+  background: var(--site-accent);
+  color: #ffffff;
 }
 
 .page-kicker-text {
@@ -2184,5 +2224,32 @@ body {
 
   .pager-next {
     grid-column: 1;
+  }
+}
+
+/* ── /docx 审查报告联动两栏布局 ─────────────────────────────────────────── */
+.docx-report-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.85fr);
+  gap: 14px;
+  align-items: start;
+  padding: 14px 16px;
+}
+
+.docx-report-preview {
+  min-width: 0;
+}
+
+.docx-report-panel {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+}
+
+@media (max-width: 900px) {
+  .docx-report-split {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,30 +1,35 @@
 /**
- * SiteSidebar — 左侧入口索引（多页导航）
- *
- * 按「开始 / 渲染 / 编辑与协同 / 内容处理 / 参考」分组列出全部页面；
- * 当前页高亮（aria-current="page"）。宽屏吸顶，窄屏折叠为横向滚动的胶囊条。
+ * SiteSidebar — 左侧入口索引（全站中英双语多页导航）
  */
-import { NAV_GROUPS } from '../navigation';
+import { useLocale } from '../i18n';
+import { NAV_GROUPS, getLocalizedGroupTitle, getLocalizedNavItem } from '../navigation';
+import { buildRouteHref } from '../router';
 
-export function SiteSidebar({ path }: { path: string }) {
+export function SiteSidebar({ path, locale }: { path: string; locale?: 'zh' | 'en' }) {
+  const ctxLocale = useLocale();
+  const effectiveLocale = locale ?? ctxLocale;
+  const isEn = effectiveLocale === 'en';
+  const activePath = path === '/en' ? '/' : path.endsWith('/en') ? path.slice(0, -3) || '/' : path;
+
   return (
-    <aside className="sidebar" aria-label="功能导航">
+    <aside className="sidebar" aria-label={isEn ? 'Feature navigation' : '功能导航'}>
       <nav>
         {NAV_GROUPS.map((group) => (
           <div className="sidebar-group" key={group.title}>
-            <p className="sidebar-group-title">{group.title}</p>
+            <p className="sidebar-group-title">{getLocalizedGroupTitle(group.title, effectiveLocale)}</p>
             <ul className="sidebar-list">
               {group.items.map((item) => {
-                const active = item.path === path;
+                const display = getLocalizedNavItem(item, effectiveLocale);
+                const active = item.path === activePath;
                 return (
                   <li key={item.id}>
                     <a
                       className={`sidebar-link${active ? ' active' : ''}`}
-                      href={`#${item.path}`}
+                      href={buildRouteHref(item.path, effectiveLocale)}
                       aria-current={active ? 'page' : undefined}
                     >
-                      <span>{item.label}</span>
-                      {item.entry ? <code className="sidebar-entry">{item.entry}</code> : null}
+                      <span>{display.label}</span>
+                      {display.entry ? <code className="sidebar-entry">{display.entry}</code> : null}
                     </a>
                   </li>
                 );

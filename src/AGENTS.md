@@ -7,7 +7,8 @@
 | 导出子路径（`package.json` `exports`） | 源码入口目录 | 说明 |
 |---|---|---|
 | `./content` / `./convert` / `./legal` | `content/`、`convert/`、`legal/` | 内容清洗分类、格式转换、法律文书结构规范化 |
-| `./theme` / `./markdown` / `./mermaid` | `theme/`、`markdown/`、`mermaid/` | 模板主题 Token、Markdown 静态/流式渲染、Mermaid 图表 |
+| `./theme` / `./markdown` / `./mermaid` | `theme/`、`markdown/`、`mermaid/` | 模板主题 Token、Markdown 静态/流式渲染与审阅标签、Mermaid 图表 |
+| `./docx` | `docx/` | Word (.docx) 审阅预览、修订面板与双文档修订对比（零可选 peer 耦合） |
 | `./tiptap` / `./editor` / `./collab` | `tiptap/`、`compat/editor.ts`、`collab/` | Tiptap 扩展、`RichEditor` 与 Yjs 协同适配 |
 | `./styles.css` | `styles/` | 包内独立样式（禁止引入宿主应用样式） |
 | **私有不导出** | `internal/` | 仅内部共享实现，禁止加入公开 `exports` |

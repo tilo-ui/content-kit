@@ -1,27 +1,15 @@
 /**
- * scenarios — 文档站的「按场景接入」样例集
- *
- * 站点原先所有样例都是法律文书，容易被读成「只服务法律行业」。这里把同一套
- * 入口（/markdown /content /convert /tiptap /legal…）落到四类日常场景上：
- * 电商售后客服、会议纪要、技术文档问答，法律文书只作为其中一种域规则样例。
- *
- * 每个场景给三样东西：用到的入口、接入步骤、最小代码，外加一段真实样例文档
- * （由 SDK 的 MarkdownContent / StreamingMarkdown 渲染，不写死静态 HTML）。
+ * scenarios — 文档站的「按场景接入」双语样例集
  */
+import type { DemoLocale } from '../i18n';
 
 export interface Scenario {
   id: ScenarioId;
-  /** Tab 标签 */
   label: string;
-  /** 一句话：谁在什么场景下用它 */
   brief: string;
-  /** 该场景拼起来的公开入口 */
   entries: string[];
-  /** 接入步骤（按执行顺序） */
   steps: string[];
-  /** 最小接入代码 */
   snippet: string;
-  /** 样例文档：交给 SDK 渲染，也用作流式演示的推流正文 */
   sample: string;
 }
 
@@ -45,6 +33,24 @@ const SUPPORT_SAMPLE = `## 售后处理结果（工单 A20261112）
 
 如需改为**退货退款**，回复「退货」两个字即可。`;
 
+const SUPPORT_SAMPLE_EN = `## Support Resolution (Ticket A20261112)
+
+We reviewed your order and delivery photos. This is covered as a quality issue: a **replacement seat cushion** ships free of charge.
+
+### Resolution Details
+
+| Item | Qty | Action | ETA |
+| :-- | --: | --- | --- |
+| Ergonomic Chair | 1 | Replace seat cushion | 2 business days |
+| Standing Desk | 1 | On-site inspection | Contact within 48h |
+
+- Tracking updates are sent automatically once generated;
+- Reply to this thread if you do not hear from a technician within 48 hours.
+
+> Under warranty policy, this replacement does not consume your 7-day return quota.
+
+Reply **RETURN** if you prefer a full refund instead.`;
+
 const NOTES_SAMPLE = `## 周会纪要 · 11 月第 2 周
 
 **时间**：2026-11-12 10:00–10:40　**主持**：李工　**参会**：8 人
@@ -64,6 +70,26 @@ const NOTES_SAMPLE = `## 周会纪要 · 11 月第 2 周
 | 验收清单补齐 | 张倩 | 11-15 |
 
 > 下次周会 11-19 10:00，议题征集截止 11-18 18:00。`;
+
+const NOTES_SAMPLE_EN = `## Weekly Sync · Week 2
+
+**Time**: 2026-11-12 10:00–10:40 · **Host**: Alex · **Attendees**: 8
+
+### Decisions
+
+1. Expand billing rollout from 5% to 20% by Friday;
+2. Spin up a dedicated track for export latency led by Sam;
+3. Wrap up docs UX polish (TOC, copy buttons, mobile layout) this sprint.
+
+### Action Items
+
+| Task | Owner | Due |
+| :-- | --- | --- |
+| Confirm rollout expansion | Alex | 11-14 |
+| Profile slow export queries | Sam | 11-18 |
+| Finalize acceptance checklist | Mia | 11-15 |
+
+> Next sync: 11-19 10:00. Agenda items close 11-18 18:00.`;
 
 const DOCS_SAMPLE = `## 流式渲染时表格为什么会抖？
 
@@ -87,6 +113,28 @@ import { StreamingMarkdown } from '@tilo-ui/content-kit/markdown';
 | 渲染组件 | StreamingMarkdown | MarkdownContent |
 | 主题作用域 | \`--tk-*\` | \`--tk-*\` |
 | 增量成本 | 只重算最后一段 | 整篇重算 |`;
+
+const DOCS_SAMPLE_EN = `## Why don't tables flicker during streaming?
+
+**Short answer**: pass incremental text straight to \`StreamingMarkdown\` and let the shared preprocessor normalize table rows before rendering.
+
+\`\`\`tsx
+import { StreamingMarkdown } from '@tilo-ui/content-kit/markdown';
+
+<StreamingMarkdown content={accumulated} hasNextChunk={busy} />;
+\`\`\`
+
+### Key properties
+
+- Streaming and static renders share the same remark pipeline and theme scope;
+- Missing separators and glued table rows are normalized before parse;
+- The trailing cursor is a standalone node outside the Markdown AST.
+
+| Aspect | Streaming | Static |
+| :-- | --- | --- |
+| Component | StreamingMarkdown | MarkdownContent |
+| Theme scope | \`--tk-*\` | \`--tk-*\` |
+| Update cost | Last block only | Full document |`;
 
 const LEGAL_SAMPLE = `## 民事起诉状（示例）
 
@@ -123,8 +171,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'support',
     label: '电商售后客服',
-    brief:
-      'Agent 生成工单回复，边流边显示；历史工单存的是 HTML，入库前先过一遍白名单清洗。',
+    brief: 'Agent 生成工单回复，边流边显示；历史工单存的是 HTML，入库前先过一遍白名单清洗。',
     entries: ['/markdown', '/content'],
     steps: [
       'Agent 的输出（Markdown）直接喂给 StreamingMarkdown，工单号一出来就先渲染',
@@ -147,8 +194,7 @@ const widths = calculateTableColumnWidths(rows, 640);`,
   {
     id: 'notes',
     label: '会议纪要',
-    brief:
-      '录音转写不断追加，纪要边转边成文；决议与待办是表格，宽度按版心算好。',
+    brief: '录音转写不断追加，纪要边转边成文；决议与待办是表格，宽度按版心算好。',
     entries: ['/markdown', '/content', '/tiptap'],
     steps: [
       '转写文本按片段累积，交给 StreamingMarkdown 增量渲染',
@@ -168,8 +214,7 @@ const widths = calculateTableColumnWidths(todoRows, 640);`,
   {
     id: 'docs',
     label: '技术文档问答',
-    brief:
-      'RAG 回答里有代码块、对比表和引用，必须整段可复制、链接默认新窗口打开。',
+    brief: 'RAG 回答里有代码块、对比表和引用，必须整段可复制、链接默认新窗口打开。',
     entries: ['/markdown', '/convert', '/theme'],
     steps: [
       '回答交给 MarkdownContent 渲染，代码块与表格走同一套默认映射',
@@ -189,8 +234,7 @@ const { style, rejected } = themeStyle(profile.tokens);`,
   {
     id: 'legal',
     label: '法律文书',
-    brief:
-      '唯一带行业约束的场景：中文公文的文书名去重、层级提升、大写数字章节判定。',
+    brief: '唯一带行业约束的场景：中文公文的文书名去重、层级提升、大写数字章节判定。',
     entries: ['/legal', '/markdown'],
     steps: [
       '模型常在开头重复一遍文书名，stripLeadingDocumentTitle 只切首行且要求严格全等',
@@ -208,8 +252,91 @@ const next = normalizeLegalMarkdown(body);`,
   },
 ];
 
+export const SCENARIOS_EN: Scenario[] = [
+  {
+    id: 'support',
+    label: 'Customer Support',
+    brief:
+      'Stream agent ticket replies token by token while sanitizing legacy HTML tickets with an allow-list before feeding models.',
+    entries: ['/markdown', '/content'],
+    steps: [
+      'Feed streamed Markdown straight into StreamingMarkdown so ticket IDs render immediately',
+      'Pass legacy HTML tickets through sanitizeHtml to strip scripts and inline event handlers',
+      'Allocate table column widths against the container width to reduce horizontal overflow',
+    ],
+    snippet: `import { StreamingMarkdown } from '@tilo-ui/content-kit/markdown';
+import { sanitizeHtml, calculateTableColumnWidths } from '@tilo-ui/content-kit/content';
+
+<StreamingMarkdown content={reply} hasNextChunk={streaming} />;
+const safe = sanitizeHtml(ticketHtml);
+const widths = calculateTableColumnWidths(rows, 640);`,
+    sample: SUPPORT_SAMPLE_EN,
+  },
+  {
+    id: 'notes',
+    label: 'Meeting Notes',
+    brief:
+      'Append live transcript chunks into structured notes with density-balanced action tables and Tiptap editing.',
+    entries: ['/markdown', '/content', '/tiptap'],
+    steps: [
+      'Accumulate transcript chunks and render incrementally with StreamingMarkdown',
+      'Compute action-item table column widths from content density so index columns stay compact',
+      'Open in RichEditor for polishing; dragged borders persist back into colwidth',
+    ],
+    snippet: `import { StreamingMarkdown } from '@tilo-ui/content-kit/markdown';
+import { calculateTableColumnWidths } from '@tilo-ui/content-kit/content';
+
+<StreamingMarkdown content={transcript} hasNextChunk={live} />;
+const widths = calculateTableColumnWidths(todoRows, 640);`,
+    sample: NOTES_SAMPLE_EN,
+  },
+  {
+    id: 'docs',
+    label: 'Technical Docs Q&A',
+    brief:
+      'Render RAG answers with copyable code fences, comparison tables, external links, and runtime theme tokens.',
+    entries: ['/markdown', '/convert', '/theme'],
+    steps: [
+      'Render answers with MarkdownContent using the shared default component mappings',
+      'Override only code / pre to attach copy buttons while reusing tables and links',
+      'Validate and inject brand variables as --tk-* tokens via themeStyle()',
+    ],
+    snippet: `import { MarkdownContent, defaultMarkdownComponents } from '@tilo-ui/content-kit/markdown';
+import { themeStyle } from '@tilo-ui/content-kit/theme';
+
+<MarkdownContent content={answer} components={{ ...defaultMarkdownComponents, code: CodeWithCopy }} />;
+const { style, rejected } = themeStyle(profile.tokens);`,
+    sample: DOCS_SAMPLE_EN,
+  },
+  {
+    id: 'legal',
+    label: 'Legal Documents',
+    brief:
+      'The only domain-specific workflow: deduplicate titles, normalize headings, and validate section integrity for Chinese legal filings.',
+    entries: ['/legal', '/markdown'],
+    steps: [
+      'stripLeadingDocumentTitle removes an exact-match duplicate leading title only',
+      'normalizeLegalMarkdown promotes Chinese numeral chapter headings consistently',
+      'Ordinal phrases and punctuation-terminated sentences are guarded from false promotion',
+    ],
+    snippet: `import {
+  normalizeLegalMarkdown,
+  stripLeadingDocumentTitle,
+} from '@tilo-ui/content-kit/legal';
+
+const body = stripLeadingDocumentTitle(raw, docTitle);
+const next = normalizeLegalMarkdown(body);`,
+    sample: LEGAL_SAMPLE,
+  },
+];
+
 export const DEFAULT_SCENARIO = SCENARIOS[0];
 
-export function scenarioById(id: ScenarioId): Scenario {
-  return SCENARIOS.find((s) => s.id === id) ?? DEFAULT_SCENARIO;
+export function getScenarios(locale: DemoLocale = 'zh'): Scenario[] {
+  return locale === 'en' ? SCENARIOS_EN : SCENARIOS;
+}
+
+export function scenarioById(id: ScenarioId, locale: DemoLocale = 'zh'): Scenario {
+  const list = getScenarios(locale);
+  return list.find((s) => s.id === id) ?? list[0];
 }

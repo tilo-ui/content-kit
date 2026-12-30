@@ -1,13 +1,7 @@
 /**
- * showcase — 综合演示的「一份会介绍自己的文档」
- *
- * 推流内容不再是一篇业务样例，而是 content-kit 的能力导览：
- * 读者看到的每一个标题、表格、代码块、提示卡、引用和链接，都由 SDK 现场渲染。
- * 同时覆盖：块级自定义标签 think / note、行内引用标签 cite、表格、代码块、
- * 引用块、链接、列表、粗体与主题切换。
- *
- * 所有文案均为演示数据。
+ * showcase — 综合演示的「一份会介绍自己的文档」（中英双语）
  */
+import type { DemoLocale } from '../i18n';
 
 export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 这份文档不是静态页面，而是由 @tilo-ui/content-kit 自己渲染的。
@@ -17,7 +11,7 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 
 # 一份会自己写自己的文档
 
-**@tilo-ui/content-kit** 把 AI 输出从 token 流变成可编辑文档。下面这张表既是目录，也是八个入口的职责边界。
+**@tilo-ui/content-kit** 把 AI 输出从 token 流变成可编辑文档。下面这张表既是目录，也是九个入口的职责边界。
 
 <note tone="info" title="你正在看的就是 Demo">
 左侧是当前流式前缀，右侧是同一份 Markdown 的静态终稿；两侧共用插件、预处理与主题。滚动到这里会自动开演，也可以暂停、重播、切换暗色。工具栏里的「骨架占位」「关闭默认样式」分别对应 incompleteMarkdown 与 disableDefaultStyles；左栏底部的渲染次数与耗时来自 debug.onMetrics。
@@ -26,6 +20,7 @@ export const SHOWCASE_SAMPLE = `<think confidence="0.91" effort="0.8s">
 | 入口 | 职责 | 最小 API |
 | :-- | --- | --- |
 | /markdown | 流式与静态 Markdown | StreamingMarkdown / MarkdownContent |
+| /docx | Word 审阅与修订对比 | DocxPreview / DocxComparePreview |
 | /mermaid | Mermaid 图表渲染 | MermaidDiagram |
 | /convert | Markdown ⇄ HTML | ensureHtml / htmlToMarkdown |
 | /content | 形态判定与清洗 | sanitizeHtml / isMarkdown |
@@ -102,6 +97,76 @@ const voiceAdapter: VoiceInputAdapter = {
 </note>
 
 完整 API 见 [使用文档](#/docs)。需要最小接入，直接看[开发接入](#/start)。`;
+
+export const SHOWCASE_SAMPLE_EN = `<think confidence="0.91" effort="0.8s">
+This document is not a static page — it is rendered live by @tilo-ui/content-kit itself.
+Headings, tables, code blocks, callouts, and citations appear incrementally as tokens arrive.
+The left pane shows the live streaming prefix; the right pane renders the exact same final Markdown.
+</think>
+
+# A document that renders itself
+
+**@tilo-ui/content-kit** turns AI token streams into structured, editable documents. The table below doubles as a map of all nine public entry points.
+
+<note tone="info" title="You are looking at the live demo">
+Left is the streaming prefix, right is the final static render sharing the same plugins, preprocessing, and theme scope. Use the toolbar to toggle Skeleton Placeholder, Disable Default Styles, and Dark Theme while observing live metrics from debug.onMetrics.
+</note>
+
+| Entry | Responsibility | Key API |
+| :-- | --- | --- |
+| /markdown | Streaming & static Markdown | StreamingMarkdown / MarkdownContent |
+| /docx | Word review & redline compare | DocxPreview / DocxComparePreview |
+| /mermaid | Mermaid diagrams | MermaidDiagram |
+| /convert | Markdown ⇄ HTML | ensureHtml / htmlToMarkdown |
+| /content | Detection & sanitization | sanitizeHtml / isMarkdown |
+| /legal | Chinese legal normalization | normalizeLegalMarkdown |
+| /tiptap | Rich text editor & toolbar | RichEditor / EditorToolbar / VoiceInputButton |
+| /collab | Yjs collaboration & undo isolation | createIsolatedUndoManagers |
+| /theme | Theme token validation | themeStyle |
+
+## Streaming: complete syntax before layout
+
+Half-typed links, unclosed bold markers, and mid-stream tables should never cause layout jitter. Try [adaptive smooth drain](cite://smooth-drain) for burst smoothing, and [urlTransform passthrough](cite://url-transform) to allow custom schemes safely (click either highlighted link).
+
+\`\`\`tsx
+import { StreamingMarkdown, defaultUrlTransform } from '@tilo-ui/content-kit/markdown';
+
+<StreamingMarkdown
+  content={accumulated}
+  hasNextChunk={busy}
+  smooth={{ drainMs: 150, maxCharIntervalMs: 6 }}
+  urlTransform={(url) => (url.startsWith('cite://') ? url : defaultUrlTransform(url))}
+  incompleteMarkdown="complete"
+  customTags={['think', 'note', 'cite', 'table-playground']}
+  debug={{ onMetrics: console.table }}
+/>
+\`\`\`
+
+> Unclosed links keep only their label text so raw partial URLs never leak while streaming.<cite index="1" source="CHANGELOG">Behavior note</cite>
+
+## Rich editor: collapsible toolbar & voice input
+
+RichEditor ships with a complete toolbar that collapses formatting groups into menus on narrow screens, supports per-item trimming via hiddenToolbarItems, and offers opt-in voice input with a unified streaming / non-streaming VoiceInputAdapter contract.
+
+<table-playground></table-playground>
+
+## Other entries, imported on demand
+
+- **Convert**: ensureHtml turns Markdown into editor-ready HTML; htmlToMarkdown converts back cleanly;
+- **Sanitize**: sanitizeHtml strips scripts, iframes, and inline event handlers via allow-list;
+- **Legal**: normalizeLegalMarkdown structures Chinese legal headings (skip freely for non-legal apps);
+- **Collab**: createIsolatedUndoManagers separates human and AI undo stacks;
+- **Theme**: themeStyle validates tokens before injecting CSS custom properties.
+
+<note tone="warning" title="Demo limits">
+This page uses locally synthesized tokens and in-memory mocks — no external LLM endpoint, collaboration room, or auth service is called.
+</note>
+
+See the full README in [Docs](#/docs/en) or minimal setup in [Get Started](#/start/en).`;
+
+export function getShowcaseSample(locale: DemoLocale = 'zh'): string {
+  return locale === 'en' ? SHOWCASE_SAMPLE_EN : SHOWCASE_SAMPLE;
+}
 
 /** 主演示启用的自定义标签白名单 */
 export const SHOWCASE_CUSTOM_TAGS = ['think', 'note', 'cite', 'table-playground'] as const;

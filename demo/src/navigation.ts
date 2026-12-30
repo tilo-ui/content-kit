@@ -31,7 +31,7 @@ export const NAV_GROUPS: NavGroup[] = [
         id: 'home',
         path: '/',
         label: '概览',
-        blurb: '八个公开入口的总览与快速起点。',
+        blurb: '九个公开入口的总览与快速起点。',
       },
       {
         id: 'start',
@@ -56,7 +56,15 @@ export const NAV_GROUPS: NavGroup[] = [
         entry: '/markdown',
         label: '流式渲染',
         blurb: 'SSE token 流实时渲染为打字机 Markdown，流式前缀与静态终稿同源。',
-        api: 'StreamingMarkdown / MarkdownContent',
+        api: 'StreamingMarkdown / createReviewTagComponents',
+      },
+      {
+        id: 'docx',
+        path: '/docx',
+        entry: '/docx',
+        label: 'Word 审阅与对比',
+        blurb: '原生修订、批注线程、双文档修订对比与受控直渲，零可选 peer 耦合。',
+        api: 'DocxPreview / DocxComparePreview',
       },
       {
         id: 'mermaid',
@@ -105,8 +113,8 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/convert',
         entry: '/convert',
         label: '双向转换',
-        blurb: 'Markdown ⇄ HTML：编辑器粘贴与 Word 回读的纯函数转换。',
-        api: 'ensureHtml / htmlToMarkdown',
+        blurb: 'Markdown ⇄ HTML 与 Word 复杂表投影：合并表头修复与结构化提取。',
+        api: 'ensureHtml / htmlToMarkdown / projectDocxHtmlToMarkdown',
       },
       {
         id: 'content',
@@ -163,6 +171,7 @@ export function getGroupTitle(id: string): string {
 /** 首页「入口索引」卡片顺序：先讲核心渲染与编辑器，再讲内容处理与协同 */
 const HOME_ENTRY_IDS = [
   'markdown',
+  'docx',
   'tiptap',
   'mermaid',
   'convert',
@@ -178,6 +187,7 @@ export const HOME_ENTRIES: NavItem[] = HOME_ENTRY_IDS.map((id) => getNavItem(id)
 export const PAGER_PATHS: string[] = [
   '/',
   '/markdown',
+  '/docx',
   '/mermaid',
   '/tiptap',
   '/convert',
@@ -190,3 +200,82 @@ export const PAGER_PATHS: string[] = [
   '/docs',
   '/bounds',
 ];
+
+/** 英文版站点导航文案（当前用于 /docx/en 页面壳与侧栏） */
+export const NAV_GROUP_TITLES_EN: Record<string, string> = {
+  开始: 'Getting Started',
+  渲染: 'Rendering',
+  编辑与协同: 'Editing & Collab',
+  内容处理: 'Content Utilities',
+  参考: 'Reference',
+};
+
+export const NAV_ITEMS_EN: Record<string, { label: string; blurb: string }> = {
+  home: {
+    label: 'Overview',
+    blurb: 'Overview and quick entry points across all nine public modules.',
+  },
+  start: {
+    label: 'Get Started',
+    blurb: 'Install commands and minimal streaming setup; import only what you need.',
+  },
+  docs: {
+    label: 'Docs',
+    blurb: 'Full README: module responsibilities, installation, SSE integration, and contributing.',
+  },
+  markdown: {
+    label: 'Streaming',
+    blurb: 'Real-time SSE token streaming with identical output between partial and final renders.',
+  },
+  docx: {
+    label: 'Word Review & Compare',
+    blurb: 'Native tracked changes, comment threads, redline comparison, and controlled HTML rendering with zero optional peer coupling.',
+  },
+  mermaid: {
+    label: 'Mermaid Diagrams',
+    blurb: 'On-demand SVG rendering for fenced diagrams with graceful fallback on syntax errors.',
+  },
+  theme: {
+    label: 'Theme Tokens',
+    blurb: 'Allow-listed --tk-* CSS variables for runtime theming without rebuilding stylesheets.',
+  },
+  tiptap: {
+    label: 'Rich Editor',
+    blurb: 'Ready-to-use RichEditor with collapsible toolbar, voice input, and persistent table column widths.',
+  },
+  collab: {
+    label: 'Collaboration',
+    blurb: 'Yjs multi-editor sync with isolated undo stacks for human and AI edits.',
+  },
+  convert: {
+    label: 'Conversion',
+    blurb: 'Bidirectional Markdown ⇄ HTML and Word complex table projection.',
+  },
+  content: {
+    label: 'Detection & Sanitize',
+    blurb: 'HTML / Markdown detection, allow-list sanitization, and table column width allocation.',
+  },
+  legal: {
+    label: 'Legal Normalization',
+    blurb: 'Title deduplication, bold section headings, and hierarchy normalization for legal drafts.',
+  },
+  scenarios: {
+    label: 'Scenarios',
+    blurb: 'Real-world integration patterns across support, notes, docs, and legal workflows.',
+  },
+  bounds: {
+    label: 'Scope & Limits',
+    blurb: 'Transparent notes on demo boundaries: synthetic streams, mock providers, and rule scope.',
+  },
+};
+
+export function getLocalizedNavItem(item: NavItem, locale: 'zh' | 'en' = 'zh'): NavItem {
+  if (locale !== 'en') return item;
+  const translated = NAV_ITEMS_EN[item.id];
+  return translated ? { ...item, ...translated } : item;
+}
+
+export function getLocalizedGroupTitle(title: string, locale: 'zh' | 'en' = 'zh'): string {
+  if (locale !== 'en') return title;
+  return NAV_GROUP_TITLES_EN[title] ?? title;
+}

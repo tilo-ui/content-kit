@@ -76,10 +76,15 @@ const components = {
 };
 
 <MarkdownContent content={source} components={components} />`,
-  convert: `import { ensureHtml, htmlToMarkdown } from '@tilo-ui/content-kit/convert';
+  convert: `import {
+  ensureHtml,
+  htmlToMarkdown,
+  projectDocxHtmlToMarkdown,
+} from '@tilo-ui/content-kit/convert';
 
 const html = ensureHtml(markdown);
-const md = htmlToMarkdown(html);`,
+const md = htmlToMarkdown(html); // 修复 colspan 合并表头与嵌套表拍平
+const projected = projectDocxHtmlToMarkdown(docxHtml); // 提取复杂表与样式对齐`,
   content: `import {
   sanitizeHtml,
   isMarkdown,
@@ -126,8 +131,105 @@ const voiceAdapter: VoiceInputAdapter = {
   stop: () => stopAsr(),
   cancel: () => cancelAsr(),
 };`,
+  docx: `import { DocxComparePreview, DocxPreview } from '@tilo-ui/content-kit/docx';
+
+// 本地 Worker 模式：宿主提供 docxodus@17.x 静态资源路径（SDK 零 docxodus import）
+<DocxPreview
+  data={arrayBuffer}
+  workerUrl="/docxodus/17.4.0/docxodus.worker.js"
+  wasmBasePath="/docxodus/17.4.0/wasm/"
+  defaultPaginated={false}
+  onResolveRevisions={(ids, action) => submitResolve(ids, action)}
+/>
+
+// 双文档修订对比：单次 compareDocuments 缓存字节，归并修改/新增/删除卡片
+<DocxComparePreview
+  originalData={v1Bytes}
+  modifiedData={v2Bytes}
+  workerUrl="/docxodus/17.4.0/docxodus.worker.js"
+  wasmBasePath="/docxodus/17.4.0/wasm/"
+  onExportCompareDocx={(bytes) => saveAsDocx(bytes)}
+/>`,
+  docxReport: `import { useRef } from 'react';
+import { DocxPreview, type DocxPreviewHandle } from '@tilo-ui/content-kit/docx';
+import {
+  createReviewTagComponents,
+  DocxMarkdownProjection,
+  MarkdownContent,
+  REVIEW_CUSTOM_TAGS,
+} from '@tilo-ui/content-kit/markdown';
+
+const ref = useRef<DocxPreviewHandle | null>(null);
+const tags = createReviewTagComponents({
+  onJumpAnchor: (needle, anchorId) =>
+    anchorId ? ref.current?.scrollToAnchor(anchorId, needle) : ref.current?.scrollToText(needle),
+});
+
+<DocxPreview
+  ref={ref}
+  html={serverHtml}
+  renderMarkdownView={(html) => <DocxMarkdownProjection html={html} />}
+/>
+<MarkdownContent
+  content={reportMarkdown}
+  customTags={[...REVIEW_CUSTOM_TAGS]}
+  customTagComponents={tags}
+  paragraphTag="div"
+/>`,
   collab: `import { computeMembers, tiloAwarenessAdapter } from '@tilo-ui/content-kit/collab';
 
 // 连接与鉴权由宿主注入；本演示使用内存 Mock provider。
 const view = computeMembers(provider, tiloAwarenessAdapter);`,
+} as const;
+
+export const SNIPPETS_EN = {
+  docx: `import { DocxComparePreview, DocxPreview } from '@tilo-ui/content-kit/docx';
+
+// Local Worker mode: host supplies docxodus@17.x static asset paths (zero docxodus import in SDK)
+<DocxPreview
+  data={arrayBuffer}
+  workerUrl="/docxodus/17.4.0/docxodus.worker.js"
+  wasmBasePath="/docxodus/17.4.0/wasm/"
+  locale="en"
+  defaultPaginated={false}
+  onResolveRevisions={(ids, action) => submitResolve(ids, action)}
+/>
+
+// Two-document redline comparison: caches comparedBytes once, merges adjacent Modified/Inserted/Deleted cards
+<DocxComparePreview
+  originalData={v1Bytes}
+  modifiedData={v2Bytes}
+  workerUrl="/docxodus/17.4.0/docxodus.worker.js"
+  wasmBasePath="/docxodus/17.4.0/wasm/"
+  locale="en"
+  onExportCompareDocx={(bytes) => saveAsDocx(bytes)}
+/>`,
+  docxReport: `import { useRef } from 'react';
+import { DocxPreview, type DocxPreviewHandle } from '@tilo-ui/content-kit/docx';
+import {
+  createReviewTagComponents,
+  DocxMarkdownProjection,
+  MarkdownContent,
+  REVIEW_CUSTOM_TAGS,
+} from '@tilo-ui/content-kit/markdown';
+
+const ref = useRef<DocxPreviewHandle | null>(null);
+const tags = createReviewTagComponents({
+  jumpTitlePrefix: 'Locate in document',
+  onJumpAnchor: (needle, anchorId) =>
+    anchorId ? ref.current?.scrollToAnchor(anchorId, needle) : ref.current?.scrollToText(needle),
+});
+
+<DocxPreview
+  ref={ref}
+  html={serverHtml}
+  locale="en"
+  renderMarkdownView={(html) => <DocxMarkdownProjection html={html} emptyText="No content to display" />}
+/>
+<MarkdownContent
+  content={reportMarkdown}
+  customTags={[...REVIEW_CUSTOM_TAGS]}
+  customTagComponents={tags}
+  paragraphTag="div"
+/>`,
 } as const;

@@ -1,24 +1,16 @@
 /**
- * TiptapDemo — /tiptap 入口演示（/editor 为兼容别名）：开箱即用的 RichEditor 与 EditorToolbar
- *
- * 演示全套标准能力：
- *   1. 顶部标准 EditorToolbar（默认按类别折叠为菜单按钮，可切平铺；支持 hiddenToolbarItems 裁剪）；
- *   2. 超宽自适应与响应式：单行平滑横滑 vs 语义组自动折行 (multiline)；
- *   3. 业务插槽 extraToolbarActions 吸附常驻展示；
- *   4. ResizableTable 可持久化列宽表格拖拽；
- *   5. 行内文字颜色（<span style="color:red">核对提醒</span>）与 Markdown 双向保真存取；
- *   6. 右下角语音输入按钮（流式 / 非流式 Mock 适配器）；
- *   7. 零外部 UI/图标库依赖，完全消费随包 --tk-* 变量。
+ * TiptapDemo — /tiptap 入口演示（中英双语）
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RichEditor, type VoiceInputAdapter, type VoiceInputHandlers } from '@tilo-ui/content-kit/tiptap';
+import { useLocale } from '../i18n';
 import DemoCard from './DemoCard';
 import { Accordion } from './Accordion';
 import { CodeSample } from './CodeSample';
 import { SNIPPETS } from '../data/snippets';
 import { buildLargeTableHtml, MERGED_TABLE_HTML } from '../data/tableSamples';
 
-const INITIAL_MD = `### 周会待办与重要核对事项
+const INITIAL_MD_ZH = `### 周会待办与重要核对事项
 
 借款事由：<span style="color:red">[事由：涉及第三季度清算款项，请核实修改]</span>，以上请于周五前完成。
 
@@ -31,30 +23,66 @@ const INITIAL_MD = `### 周会待办与重要核对事项
 
 点击右下角麦克风按钮可体验语音输入（Mock 适配器，流式 / 非流式可选）。`;
 
-const MERGED_TABLE_SAMPLE = `### 合并单元格核对表
+const INITIAL_MD_EN = `### Weekly Action Items & Review Notes
+
+Note: <span style="color:red">[Verify Q3 settlement figures before Friday]</span>.
+
+| Task | Owner | Due |
+| :--- | :--- | :--- |
+| Expand billing rollout to 20% | Alex | 11-14 |
+| Profile slow export queries | Sam | 11-18 |
+
+Drag column borders to resize widths, or use the toolbar for text color, highlight, and alignment.
+
+Click the bottom-right microphone button after enabling mock voice input above.`;
+
+const MERGED_TABLE_SAMPLE_ZH = `### 合并单元格核对表
 
 ${MERGED_TABLE_HTML}
 
 拖动列边界调整列宽，观察 colspan / rowspan 单元格是否保持对齐。`;
 
-const LARGE_TABLE_SAMPLE = `### 大表列宽核对（120 行 × 8 列）
+const MERGED_TABLE_SAMPLE_EN = `### Merged Cells Check
+
+${MERGED_TABLE_HTML}
+
+Drag column borders to verify colspan / rowspan alignment stays intact.`;
+
+const LARGE_TABLE_SAMPLE_ZH = `### 大表列宽核对（120 行 × 8 列）
 
 ${buildLargeTableHtml(120, 8)}
 
 拖动列边界或点击表头，观察大表列索引与列宽是否正常。`;
 
-const VOICE_DEMO_CHUNKS = [
+const LARGE_TABLE_SAMPLE_EN = `### Large Table Check (120 rows × 8 cols)
+
+${buildLargeTableHtml(120, 8)}
+
+Drag column borders or click headers to inspect large-table column indexing.`;
+
+const VOICE_DEMO_CHUNKS_ZH = [
   '语音输入演示：',
   '点击右下角麦克风开始说话，',
   '浮层会实时展示识别内容。',
   '点击停止后，最终文本会插入光标位置。',
 ];
-const VOICE_DEMO_FINAL = VOICE_DEMO_CHUNKS.join('');
+
+const VOICE_DEMO_CHUNKS_EN = [
+  'Voice input demo: ',
+  'live interim transcripts appear in the popover ',
+  'as you speak, and insert at the cursor ',
+  'when recording stops.',
+];
 
 type VoiceDemoMode = 'off' | 'streaming' | 'non-streaming';
 
 export function TiptapDemo() {
-  const [content, setContent] = useState(INITIAL_MD);
+  const isEn = useLocale() === 'en';
+  const initialMd = isEn ? INITIAL_MD_EN : INITIAL_MD_ZH;
+  const voiceChunks = isEn ? VOICE_DEMO_CHUNKS_EN : VOICE_DEMO_CHUNKS_ZH;
+  const voiceFinal = voiceChunks.join('');
+
+  const [content, setContent] = useState(initialMd);
   const [multiline, setMultiline] = useState(false);
   const [collapsible, setCollapsible] = useState(true);
   const [showBubbleMenu, setShowBubbleMenu] = useState(true);
@@ -62,7 +90,10 @@ export function TiptapDemo() {
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState<VoiceDemoMode>('off');
 
-  // 语音输入 Mock 适配器：流式逐块 onInterim，非流式停止后一次性 onFinal
+  useEffect(() => {
+    setContent(isEn ? INITIAL_MD_EN : INITIAL_MD_ZH);
+  }, [isEn]);
+
   const voiceAdapter = useMemo<VoiceInputAdapter>(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let handlers: VoiceInputHandlers | null = null;
@@ -78,8 +109,8 @@ export function TiptapDemo() {
 
     const pushChunk = (index: number) => {
       if (cancelled || !handlers) return;
-      if (index >= VOICE_DEMO_CHUNKS.length) return;
-      accumulated += VOICE_DEMO_CHUNKS[index];
+      if (index >= voiceChunks.length) return;
+      accumulated += voiceChunks[index];
       handlers.onInterim(accumulated);
       timer = setTimeout(() => pushChunk(index + 1), 650);
     };
@@ -97,15 +128,14 @@ export function TiptapDemo() {
       stop: () => {
         clearTimer();
         if (voiceMode === 'streaming') {
-          const text = accumulated || VOICE_DEMO_FINAL;
+          const text = accumulated || voiceFinal;
           timer = setTimeout(() => {
             if (!cancelled && handlers) handlers.onFinal(text);
           }, 400);
           return;
         }
-        // 非流式：模拟一次上传转写请求的延迟
         timer = setTimeout(() => {
-          if (!cancelled && handlers) handlers.onFinal(VOICE_DEMO_FINAL);
+          if (!cancelled && handlers) handlers.onFinal(voiceFinal);
         }, 900);
       },
       cancel: () => {
@@ -114,10 +144,10 @@ export function TiptapDemo() {
         handlers = null;
       },
     };
-  }, [voiceMode]);
+  }, [voiceMode, voiceChunks, voiceFinal]);
 
   const resetDoc = () => {
-    setContent(INITIAL_MD);
+    setContent(initialMd);
   };
 
   const handleSave = () => {
@@ -135,129 +165,144 @@ export function TiptapDemo() {
     <DemoCard
       id="tiptap"
       entry="/tiptap"
-      title="富文本编辑器与格式工具栏"
+      title={isEn ? 'Rich Editor & Toolbar' : '富文本编辑器与格式工具栏'}
       description={
-        <>
-          开箱即用的 <code>RichEditor</code> 与 <code>EditorToolbar</code>（<code>/editor</code> 为兼容别名）：
-          内置排版、文字颜色（核对提醒标红）、文本高亮、对齐与 <code>ResizableTable</code> 表格列宽持久化。
-          工具栏默认按类别折叠为菜单按钮（可切平铺，支持 <code>hiddenToolbarItems</code> 裁剪），
-          支持窄屏/超宽自适应（单行平滑横滑 vs 语义组自动折行 <code>multiline</code>），
-          可按需启用右下角语音输入按钮（<code>voiceInput</code>，流式 / 非流式适配器统一契约），
-          零外部图标与 UI 库绑定，纯原生内联 SVG，样式完全消费随包 <code>--tk-*</code> 变量。
-        </>
+        isEn ? (
+          <>
+            Out-of-the-box <code>RichEditor</code> and <code>EditorToolbar</code> (
+            <code>/editor</code> alias): inline colors, highlights, alignment, persistent{' '}
+            <code>ResizableTable</code> widths, collapsible menus with{' '}
+            <code>hiddenToolbarItems</code>, responsive horizontal scroll vs. multi-line wrap, and
+            opt-in <code>voiceInput</code> using pure inline SVGs and <code>--tk-*</code> tokens.
+          </>
+        ) : (
+          <>
+            开箱即用的 <code>RichEditor</code> 与 <code>EditorToolbar</code>（<code>/editor</code> 为兼容别名）：
+            内置排版、文字颜色（核对提醒标红）、文本高亮、对齐与 <code>ResizableTable</code> 表格列宽持久化。
+            工具栏默认按类别折叠为菜单按钮（可切平铺，支持 <code>hiddenToolbarItems</code> 裁剪），
+            支持窄屏/超宽自适应（单行平滑横滑 vs 语义组自动折行 <code>multiline</code>），
+            可按需启用右下角语音输入按钮（<code>voiceInput</code>，流式 / 非流式适配器统一契约），
+            零外部图标与 UI 库绑定，纯原生内联 SVG，样式完全消费随包 <code>--tk-*</code> 变量。
+          </>
+        )
       }
     >
       <div className="demo-controls demo-actions" style={{ flexWrap: 'wrap', gap: '8px' }}>
         <button className="btn ghost" onClick={resetDoc}>
-          重置样例文档
+          {isEn ? 'Reset sample' : '重置样例文档'}
         </button>
-        <button className="btn small" onClick={() => setContent(MERGED_TABLE_SAMPLE)}>
-          载入合并单元格样例
+        <button
+          className="btn small"
+          onClick={() => setContent(isEn ? MERGED_TABLE_SAMPLE_EN : MERGED_TABLE_SAMPLE_ZH)}
+        >
+          {isEn ? 'Load merged cells' : '载入合并单元格样例'}
         </button>
-        <button className="btn small" onClick={() => setContent(LARGE_TABLE_SAMPLE)}>
-          载入大表样例 (120×8)
+        <button
+          className="btn small"
+          onClick={() => setContent(isEn ? LARGE_TABLE_SAMPLE_EN : LARGE_TABLE_SAMPLE_ZH)}
+        >
+          {isEn ? 'Load large table (120×8)' : '载入大表样例 (120×8)'}
         </button>
 
-        {/* 宽度响应式模拟 */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>容器宽度:</span>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>
+            {isEn ? 'Width:' : '容器宽度:'}
+          </span>
           <button
             className={`btn small ${boxWidth === 'full' ? 'primary' : 'ghost'}`}
             onClick={() => setBoxWidth('full')}
           >
-            100% 满宽
+            {isEn ? '100% Full' : '100% 满宽'}
           </button>
           <button
             className={`btn small ${boxWidth === 'tablet' ? 'primary' : 'ghost'}`}
             onClick={() => setBoxWidth('tablet')}
           >
-            640px 平板
+            {isEn ? '640px Tablet' : '640px 平板'}
           </button>
           <button
             className={`btn small ${boxWidth === 'narrow' ? 'primary' : 'ghost'}`}
             onClick={() => setBoxWidth('narrow')}
           >
-            420px 抽屉窄屏 (超宽体验)
+            {isEn ? '420px Narrow' : '420px 抽屉窄屏 (超宽体验)'}
           </button>
         </div>
 
-        {/* 布局排版模式 */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>工具栏排版:</span>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>
+            {isEn ? 'Layout:' : '工具栏排版:'}
+          </span>
           <button
             className={`btn small ${!multiline ? 'primary' : 'ghost'}`}
             onClick={() => setMultiline(false)}
           >
-            单行平滑横滚 (默认)
+            {isEn ? 'Single-row scroll' : '单行平滑横滚 (默认)'}
           </button>
           <button
             className={`btn small ${multiline ? 'primary' : 'ghost'}`}
             onClick={() => setMultiline(true)}
           >
-            自动换行 (multiline)
+            {isEn ? 'Multi-line wrap' : '自动换行 (multiline)'}
           </button>
         </div>
 
-        {/* 工具栏折叠模式（0.6.11 默认开启） */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>工具栏折叠:</span>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>
+            {isEn ? 'Grouping:' : '工具栏折叠:'}
+          </span>
           <button
             className={`btn small ${collapsible ? 'primary' : 'ghost'}`}
             onClick={() => setCollapsible(true)}
-            title="文字样式/标题/对齐/列表与引用各折叠为单个菜单按钮"
           >
-            折叠 (默认)
+            {isEn ? 'Collapsed' : '折叠 (默认)'}
           </button>
           <button
             className={`btn small ${!collapsible ? 'primary' : 'ghost'}`}
             onClick={() => setCollapsible(false)}
-            title="全量平铺展示所有格式按钮"
           >
-            平铺
+            {isEn ? 'Flat' : '平铺'}
           </button>
         </div>
 
-        {/* 表格气泡菜单参考开关 */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>表格气泡菜单:</span>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>
+            {isEn ? 'Table menu:' : '表格气泡菜单:'}
+          </span>
           <button
             className={`btn small ${showBubbleMenu ? 'primary' : 'ghost'}`}
             onClick={() => setShowBubbleMenu(true)}
-            title="光标激活表格时自动弹出行/列快捷操作气泡"
           >
-            开启 (默认)
+            {isEn ? 'On' : '开启 (默认)'}
           </button>
           <button
             className={`btn small ${!showBubbleMenu ? 'primary' : 'ghost'}`}
             onClick={() => setShowBubbleMenu(false)}
-            title="关闭表格浮动气泡菜单"
           >
-            关闭
+            {isEn ? 'Off' : '关闭'}
           </button>
         </div>
 
-        {/* 语音输入模式（按需启用） */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>语音输入:</span>
+          <span style={{ fontSize: '12px', color: 'var(--tk-text-muted)' }}>
+            {isEn ? 'Voice input:' : '语音输入:'}
+          </span>
           <button
             className={`btn small ${voiceMode === 'off' ? 'primary' : 'ghost'}`}
             onClick={() => setVoiceMode('off')}
           >
-            关闭
+            {isEn ? 'Off' : '关闭'}
           </button>
           <button
             className={`btn small ${voiceMode === 'streaming' ? 'primary' : 'ghost'}`}
             onClick={() => setVoiceMode('streaming')}
-            title="模拟流式 ASR：录音期间多次 onInterim 实时出字"
           >
-            流式模拟
+            {isEn ? 'Streaming mock' : '流式模拟'}
           </button>
           <button
             className={`btn small ${voiceMode === 'non-streaming' ? 'primary' : 'ghost'}`}
             onClick={() => setVoiceMode('non-streaming')}
-            title="模拟非流式 ASR：停止后一次性 onFinal 返回"
           >
-            非流式模拟
+            {isEn ? 'Batch mock' : '非流式模拟'}
           </button>
         </div>
       </div>
@@ -266,7 +311,7 @@ export function TiptapDemo() {
         <RichEditor
           value={content}
           onChange={setContent}
-          placeholder="在此输入内容..."
+          placeholder={isEn ? 'Type or edit content here…' : '在此输入内容...'}
           className="demo-rich-editor"
           multilineToolbar={multiline}
           collapsibleToolbar={collapsible}
@@ -291,29 +336,44 @@ export function TiptapDemo() {
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
-              title="保存业务文书（演示常驻插槽）"
+              title={isEn ? 'Save document (extraToolbarActions slot)' : '保存业务文书（演示常驻插槽）'}
             >
-              {saveStatus ? `✓ 已保存 (${saveStatus})` : '保存文书'}
+              {saveStatus
+                ? isEn
+                  ? `✓ Saved (${saveStatus})`
+                  : `✓ 已保存 (${saveStatus})`
+                : isEn
+                  ? 'Save'
+                  : '保存文书'}
             </button>
           }
         />
       </div>
 
       <details className="html-dump">
-        <summary>查看实时双向同步 Markdown 产物（含行内颜色标签保真）</summary>
+        <summary>
+          {isEn
+            ? 'Inspect live two-way synced Markdown (with inline color spans)'
+            : '查看实时双向同步 Markdown 产物（含行内颜色标签保真）'}
+        </summary>
         <pre className="code-out">{content}</pre>
       </details>
 
       <p className="demo-note">
-        标准集成：支持受控 <code>value</code> / <code>onChange</code>，内置防光标跳动更新互斥锁，
-        可直接由宿主接入替换零散的工具栏实现。
+        {isEn
+          ? 'Controlled value/onChange with an update mutex prevents cursor jumps during sync.'
+          : '标准集成：支持受控 value / onChange，内置防光标跳动更新互斥锁，可直接由宿主接入替换零散的工具栏实现。'}
       </p>
 
       <div className="demo-code-ref">
         <Accordion
           id="ref-tiptap"
-          title="代码参考"
-          summary="RichEditor 与 EditorToolbar 的标准装配用法。"
+          title={isEn ? 'Code reference' : '代码参考'}
+          summary={
+            isEn
+              ? 'Standard assembly for RichEditor and EditorToolbar.'
+              : 'RichEditor 与 EditorToolbar 的标准装配用法。'
+          }
         >
           <CodeSample label="/tiptap" code={SNIPPETS.editor} />
         </Accordion>

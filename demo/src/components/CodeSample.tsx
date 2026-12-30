@@ -1,11 +1,12 @@
 /**
  * CodeSample — 参考代码片段卡片（对齐 demo 的 ui/CodeSample）
- *
- * 由深色代码块 + 复制按钮组成。本组件不含业务逻辑，仅负责展示与复制。
  */
 import { useState } from 'react';
+import { useLocale } from '../i18n';
 
 export function CopyButton({ text, className }: { text: string; className?: string }) {
+  const locale = useLocale();
+  const isEn = locale === 'en';
   const [ok, setOk] = useState(false);
   return (
     <button
@@ -21,16 +22,17 @@ export function CopyButton({ text, className }: { text: string; className?: stri
         }
       }}
     >
-      {ok ? '已复制' : '复制'}
+      {ok ? (isEn ? 'Copied' : '已复制') : isEn ? 'Copy' : '复制'}
     </button>
   );
 }
 
 export function CodeSample({ code, label }: { code: string; label?: string }) {
+  const locale = useLocale();
   return (
     <div className="code-block">
       <div className="code-meta">
-        <span>{label ?? '示例'}</span>
+        <span>{label ?? (locale === 'en' ? 'Example' : '示例')}</span>
         <CopyButton text={code} />
       </div>
       <pre>

@@ -1,5 +1,7 @@
 # 文档目录
 
+简体中文 | [English](./README.en.md)
+
 `docs/` 只放面向人的说明文档（Markdown、图片等），不保存演示站、示例应用或任何可运行代码。
 
 - 文档 / Demo 站（GitHub Pages 部署源）：`demo/`，产物 `demo/dist`

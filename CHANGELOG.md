@@ -1,5 +1,7 @@
 # Changelog
 
+简体中文 | [English](./CHANGELOG.en.md)
+
 本文件记录 `@tilo-ui/content-kit` 对外可见的变更。结构参考 Keep a Changelog，版本遵循 SemVer。
 
 约定：
@@ -7,6 +9,23 @@
 - 0.x 阶段不承诺向后兼容，但破坏性变更必须走"新增入口 + 旧入口别名"的过渡路径，并在本文件登记移除版本。
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
+
+## [0.7.0] - 2026-12-30
+
+### 新增与增强
+
+- **`/convert` 合并表头与嵌套表修复 + 投影函数**：修复 `htmlToMarkdown` 中 `table` 规则拍平嵌套表及 `colspan` 合并表头丢列问题（纯子节点遍历且保留 `<div align="center|right">` 往返契约）；新增 `projectDocxHtmlToMarkdown` 提取复杂表 `DocxRichTable` 与对齐块，SSR/异常输入安全降级。
+- **`/markdown` Word 投影组件与审阅报告标签 Preset**：新增 `DocxMarkdownProjection`（渲染合并单元格/嵌套表富表格与对齐块）以及 `REVIEW_CUSTOM_TAGS`（`risk-chip` / `change-chip` / `anchor-jump`）与 `createReviewTagComponents`（非法属性默认回落、无回调安全点击），配套 `.tk-review-*` 与 `.tk-docx-rich-table*` 样式。
+- **`/docx` 修订面板、锚点定位、真实版面分页与受控直渲**：开启 `stampAnchors: true`；新增 `pagination.ts`（`paginateDocxDocument` / `rescalePaginatedPages`）实现客户端真实纸张盒分页（支持 `docxodus` `#pagination-staging` 双源、多节横竖混排、页眉页脚、显式分页符、超长表跨页复制表头与等比自适应缩放），`DocxPreview` 工具条支持页码统计与翻页并扩展 `scrollToPage` 句柄；新增 `RevisionPanel`（按审阅人筛选、多选与可选操作回调）并在宽屏侧栏/窄屏抽屉支持批注/修订切换；`scrollToAnchor` 按序匹配 `data-source-anchor-id` 与去前缀 `data-anchor` 并降级文本定位；支持受控 `html` 直渲（无 `data` 不创建 Worker）及 `renderMarkdownView` 插槽，保持 `dist/docx.js` 零可选 peer 静态耦合。
+- **`/docx` 双文档修订对比与底层工具函数**：新增 `DocxComparePreview`（本地单次 `compareDocuments` 缓存 `comparedBytes` 复用导出，经 `convertDocxToHtml` 渲染并由 `mergeRevisionsToChanges` 邻接归并变更卡片；同步支持受控 `html` 直渲）；新增 `compareDocxToBytes`、`compareDocxToHtml`、`getDocxSemanticChanges`（原始 IR `leftBytes/rightBytes` 协议）与 `getDocxDocumentMetadata`。
+- **`/docx` 双语支持与英文 Demo 页**：`DocxPreview`、`DocxComparePreview`、`RevisionPanel`、`CommentPanel`、`paginateDocxDocument` 与 `buildIframeSrcDoc` 新增可选 `locale?: 'zh' | 'en'`（默认 `'zh'`），覆盖工具条、批注/修订面板、对比卡片、分页页脚及空态/错误文案；Demo 站新增 `#/docx/en` 英文版（兼容 `#/docx?lang=en`）与页内 `中文 / English` 切换器。
+
+### 新增
+
+- **新增独立可选子入口 `/docx`（Word 原生修订与批注审阅预览）**：
+  - 导出 `DocxPreview`、`invalidateDocxEngine` 及协议常量/类型；模块零 `docxodus` 运行时/类型 `import`，由宿主按需提供 `workerUrl` 与 `wasmBasePath`，并在 `peerDependencies` 将 `docxodus`（`>=17.0.0 <18`）声明为可选依赖；
+  - 默认仅在文档存在修订或批注时展示轻量审阅条：显示修订态显式开启 `renderTrackedChanges`（`RevisionPresentation.Word`），切定稿视图复用同一 Worker 置为 `false`；批注支持 `parentAnchorId` 回复线程，宽容器（≥ 760px）右侧边栏并剥离原生 `title` 与正文双向定位，窄容器切行内高亮 + 可展开列表；
+  - 传输字节拷贝副本后以 Transferable 零拷贝移交 Worker（宿主缓存 `ArrayBuffer` 不被 detach，消除结构化克隆双倍拷贝）；拆分 `html`/`body` 基础样式并仅按 `body` 高度双向自适应（差值 `<= 1px` 跳过写入避免振荡）；定位滚动采用 `scrollTo` 与 `scrollTop` 互斥回退；支持请求竞态丢弃、初始化/超时异常重试、外链安全打开（`noopener noreferrer`）与 `#锚点` 拦截，样式统一 `.tk-docx-` 前缀并消费 `--tk-*` 变量。
 
 ## [0.6.13] - 2026-12-22
 

@@ -1,9 +1,5 @@
 /**
- * StreamingPreview — 流式 / 静态分屏对照 + 渲染指标读数
- *
- * 左侧 StreamingMarkdown 只持有当前已推流的前缀文本，右侧 MarkdownContent
- * 持有同一场景的完整终稿；两侧共用同一套 remark 插件、预处理与主题样式。
- * 指标通过 `debug.onMetrics` 回调写入 DOM 文本，避免 setState 触发自渲染循环。
+ * StreamingPreview — 流式 / 静态分屏对照 + 渲染指标读数（中英双语）
  */
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -17,9 +13,10 @@ import {
   type MarkdownMetrics,
   type UrlTransform,
 } from '@tilo-ui/content-kit/markdown';
+import { useLocale } from '../i18n';
 import { SplitPanes } from './SplitPanes';
 
-const DEMO_CITATIONS: Record<string, { title: string; detail: string }> = {
+const DEMO_CITATIONS_ZH: Record<string, { title: string; detail: string }> = {
   'cite://smooth-drain': {
     title: 'smooth 自适应排空',
     detail:
@@ -32,31 +29,34 @@ const DEMO_CITATIONS: Record<string, { title: string; detail: string }> = {
   },
 };
 
+const DEMO_CITATIONS_EN: Record<string, { title: string; detail: string }> = {
+  'cite://smooth-drain': {
+    title: 'Adaptive smooth drain',
+    detail:
+      'Releases text at maxCharIntervalMs (default 6ms) when idle, accelerates on bursts to drain within drainMs (default 150ms), and never splits UTF-16 surrogate pairs.',
+  },
+  'cite://url-transform': {
+    title: 'urlTransform passthrough',
+    detail:
+      'Allows custom protocols such as cite:// while delegating all other URLs (including dangerous schemes like javascript:) to defaultUrlTransform.',
+  },
+};
+
 const demoUrlTransform: UrlTransform = (url) =>
   url.startsWith('cite://') ? url : defaultUrlTransform(url);
 
 export interface StreamingPreviewProps {
-  /** 当前已推流的前缀文本 */
   text: string;
-  /** 同一场景的完整终稿 */
   fullText: string;
-  /** 是否还有后续分片（控制补全与尾部光标） */
   hasNextChunk: boolean;
-  /** 是否正在推进（控制末块动画） */
   animate: boolean;
   dark: boolean;
   style?: CSSProperties;
-  /** 自定义标签白名单；两侧共用 */
   customTags?: string[];
-  /** 自定义标签组件表；两侧共用 */
   customTagComponents?: CustomTagComponents;
-  /** 左栏补全策略：complete 补全 / placeholder 骨架 */
   incompleteMarkdown?: IncompleteMarkdownMode;
-  /** 骨架占位组件映射 */
   incompleteMarkdownComponentMap?: IncompleteMarkdownComponentMap;
-  /** 是否关闭 table/ul/ol/pre/blockquote 默认样式 */
   disableDefaultStyles?: boolean;
-  /** 是否启用自适应平滑排空（仅作用于左侧流式面板） */
   smooth?: boolean;
 }
 
@@ -74,13 +74,20 @@ export function StreamingPreview({
   disableDefaultStyles,
   smooth = true,
 }: StreamingPreviewProps) {
+  const isEn = useLocale() === 'en';
   const metricsRef = useRef<HTMLSpanElement | null>(null);
   const [activeCitation, setActiveCitation] = useState<string | null>(null);
-  const onMetrics = useCallback((metrics: MarkdownMetrics) => {
-    const node = metricsRef.current;
-    if (!node) return;
-    node.textContent = `渲染 ${metrics.renderCount} 次 · 预处理 ${metrics.remarkMs.toFixed(1)} ms · 提交 ${metrics.commitMs.toFixed(1)} ms`;
-  }, []);
+
+  const onMetrics = useCallback(
+    (metrics: MarkdownMetrics) => {
+      const node = metricsRef.current;
+      if (!node) return;
+      node.textContent = isEn
+        ? `Renders: ${metrics.renderCount} · Preprocess: ${metrics.remarkMs.toFixed(1)} ms · Commit: ${metrics.commitMs.toFixed(1)} ms`
+        : `渲染 ${metrics.renderCount} 次 · 预处理 ${metrics.remarkMs.toFixed(1)} ms · 提交 ${metrics.commitMs.toFixed(1)} ms`;
+    },
+    [isEn],
+  );
 
   const components = useMemo<NonNullable<MarkdownContentProps['components']>>(
     () => ({
@@ -103,10 +110,11 @@ export function StreamingPreview({
         );
       },
     }),
-    []
+    [],
   );
 
-  const citationInfo = activeCitation ? DEMO_CITATIONS[activeCitation] : null;
+  const citations = isEn ? DEMO_CITATIONS_EN : DEMO_CITATIONS_ZH;
+  const citationInfo = activeCitation ? citations[activeCitation] : null;
 
   return (
     <div
@@ -124,23 +132,25 @@ export function StreamingPreview({
             type="button"
             className="demo-cite-banner-close"
             onClick={() => setActiveCitation(null)}
-            aria-label="关闭引用说明"
+            aria-label={isEn ? 'Close citation note' : '关闭引用说明'}
           >
-            关闭
+            {isEn ? 'Close' : '关闭'}
           </button>
         </div>
       ) : null}
       <SplitPanes
-        label="流式与静态对照"
+        label={isEn ? 'Streaming vs static comparison' : '流式与静态对照'}
         panes={[
           {
             id: 'stream',
-            label: '流式输出',
+            label: isEn ? 'Streaming' : '流式输出',
             className: 'demo-io-pane',
             content: (
               <>
                 <span className="pane-label">
-                  流式输出（未闭合语法自动补全{incompleteMarkdown === 'placeholder' ? ' / 骨架占位' : ''}）
+                  {isEn
+                    ? `Streaming output (auto-complete${incompleteMarkdown === 'placeholder' ? ' / skeleton' : ''})`
+                    : `流式输出（未闭合语法自动补全${incompleteMarkdown === 'placeholder' ? ' / 骨架占位' : ''}）`}
                 </span>
                 <StreamingMarkdown
                   content={text}
@@ -167,11 +177,13 @@ export function StreamingPreview({
           },
           {
             id: 'final',
-            label: '静态终稿',
+            label: isEn ? 'Static final' : '静态终稿',
             className: 'demo-io-pane',
             content: (
               <>
-                <span className="pane-label">静态终稿（同一份完整文本）</span>
+                <span className="pane-label">
+                  {isEn ? 'Static final render (same full Markdown)' : '静态终稿（同一份完整文本）'}
+                </span>
                 <MarkdownContent
                   content={fullText}
                   openLinksInNewTab={false}

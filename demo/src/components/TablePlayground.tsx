@@ -1,15 +1,12 @@
 /**
- * TablePlayground — 文档里的可交互表格
- *
- * 通过自定义标签 `<table-playground>` 嵌入综合演示，直接使用 SDK 的 Tiptap
- * 扩展：ResizableTable 负责列宽拖拽与持久化，mergeCells / splitCell 负责合并拆分。
- * 初始 HTML 故意带一个跨列表头和一个跨行单元格，方便直接体验「拆回」。
+ * TablePlayground — 文档里的可交互表格（中英双语）
  */
 import { useEffect, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { createDefaultEditorExtensions } from '@tilo-ui/content-kit/editor';
+import { useLocale } from '../i18n';
 
-const INITIAL_TABLE = `<table colwidth="[180,120,120,160]">
+const INITIAL_TABLE_ZH = `<table colwidth="[180,120,120,160]">
   <thead>
     <tr>
       <th colspan="2">费用项目（合并表头）</th>
@@ -32,13 +29,38 @@ const INITIAL_TABLE = `<table colwidth="[180,120,120,160]">
   </tbody>
 </table>`;
 
+const INITIAL_TABLE_EN = `<table colwidth="[180,120,120,160]">
+  <thead>
+    <tr>
+      <th colspan="2">Expense Item (Merged Header)</th>
+      <th>Amount</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td rowspan="2">Spans 2 rows</td>
+      <td>Service Fee</td>
+      <td>12,800</td>
+      <td>Invoiced</td>
+    </tr>
+    <tr>
+      <td>Travel</td>
+      <td>3,200</td>
+      <td>Pending</td>
+    </tr>
+  </tbody>
+</table>`;
+
 export function TablePlayground() {
+  const isEn = useLocale() === 'en';
+  const initialTable = isEn ? INITIAL_TABLE_EN : INITIAL_TABLE_ZH;
   const [revision, setRevision] = useState(0);
 
   const editor = useEditor({
     immediatelyRender: false,
     extensions: createDefaultEditorExtensions({ tableCellMinWidth: 56 }),
-    content: INITIAL_TABLE,
+    content: initialTable,
     editorProps: {
       attributes: {
         class: 'tk-editor-content table-playground-content',
@@ -48,7 +70,11 @@ export function TablePlayground() {
 
   useEffect(() => {
     if (!editor) return;
-    // 选区变化时刷新按钮可用态；不订阅内容更新，避免输入时整块重渲染。
+    editor.commands.setContent(initialTable);
+  }, [editor, initialTable]);
+
+  useEffect(() => {
+    if (!editor) return;
     const refresh = () => setRevision((value) => value + 1);
     editor.on('selectionUpdate', refresh);
     editor.on('transaction', refresh);
@@ -59,7 +85,11 @@ export function TablePlayground() {
   }, [editor]);
 
   if (!editor) {
-    return <div className="table-playground table-playground--loading">正在载入表格…</div>;
+    return (
+      <div className="table-playground table-playground--loading">
+        {isEn ? 'Loading table…' : '正在载入表格…'}
+      </div>
+    );
   }
 
   const canMerge = editor.can().mergeCells();
@@ -69,8 +99,12 @@ export function TablePlayground() {
     <div className="table-playground" data-revision={revision}>
       <div className="table-playground-head">
         <div>
-          <strong>表格调整</strong>
-          <span>拖动列边把手改列宽；拖选相邻单元格会高亮，可合并；跨行/跨列单元格可拆回。</span>
+          <strong>{isEn ? 'Interactive Table' : '表格调整'}</strong>
+          <span>
+            {isEn
+              ? 'Drag borders to resize widths; select adjacent cells to merge or split merged cells back.'
+              : '拖动列边把手改列宽；拖选相邻单元格会高亮，可合并；跨行/跨列单元格可拆回。'}
+          </span>
         </div>
         <div className="table-playground-actions">
           <button
@@ -78,14 +112,14 @@ export function TablePlayground() {
             className="table-playground-btn"
             onClick={() => editor.chain().focus().addRowAfter().run()}
           >
-            加一行
+            {isEn ? 'Add row' : '加一行'}
           </button>
           <button
             type="button"
             className="table-playground-btn"
             onClick={() => editor.chain().focus().addColumnAfter().run()}
           >
-            加一列
+            {isEn ? 'Add column' : '加一列'}
           </button>
           <button
             type="button"
@@ -93,7 +127,7 @@ export function TablePlayground() {
             disabled={!canMerge}
             onClick={() => editor.chain().focus().mergeCells().run()}
           >
-            合并选中
+            {isEn ? 'Merge' : '合并选中'}
           </button>
           <button
             type="button"
@@ -101,17 +135,17 @@ export function TablePlayground() {
             disabled={!canSplit}
             onClick={() => editor.chain().focus().splitCell().run()}
           >
-            拆分单元格
+            {isEn ? 'Split' : '拆分单元格'}
           </button>
           <button
             type="button"
             className="table-playground-btn table-playground-btn--ghost"
             onClick={() => {
-              editor.commands.setContent(INITIAL_TABLE);
+              editor.commands.setContent(initialTable);
               editor.commands.focus();
             }}
           >
-            重置
+            {isEn ? 'Reset' : '重置'}
           </button>
         </div>
       </div>
