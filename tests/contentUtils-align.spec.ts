@@ -87,4 +87,19 @@ describe('contentUtils — 公文对齐容器保护与下沉', () => {
     expect(html).toContain('判令偿还本金13000元');
     expect(html).toContain('判令承担诉讼费用');
   });
+
+  it('htmlToMarkdown 不应吞并紧邻的异向对齐容器（center -> right 与 center -> right -> center）', () => {
+    const pairHtml = '<h1 style="text-align: center">民事起诉状</h1><p style="text-align: right">具状人：张三</p>';
+    const pairMd = htmlToMarkdown(pairHtml);
+    expect(pairMd).toMatch(/<div align="center">[\s\S]*民事起诉状[\s\S]*<\/div>[\s\S]*<div align="right">[\s\S]*具状人：张三[\s\S]*<\/div>/);
+
+    const tripleHtml =
+      '<p style="text-align: center">抬头</p>' +
+      '<p style="text-align: right">编号：2026-01</p>' +
+      '<p style="text-align: center">正文标题</p>';
+    const tripleMd = htmlToMarkdown(tripleHtml);
+    expect(tripleMd).toMatch(
+      /<div align="center">[\s\S]*抬头[\s\S]*<\/div>[\s\S]*<div align="right">[\s\S]*编号：2026-01[\s\S]*<\/div>[\s\S]*<div align="center">[\s\S]*正文标题[\s\S]*<\/div>/,
+    );
+  });
 });

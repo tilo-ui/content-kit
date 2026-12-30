@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:5d4380e1a23620c2 -->
+<!-- 类型摘要 sha256:cf2c64863f5ea247 -->
 
 ## 运行时导出符号
 
@@ -39,6 +39,7 @@ import '@tiptap/starter-kit';
 
 export { ColorPicker, DEFAULT_HIGHLIGHT_COLORS, DEFAULT_TEXT_COLORS, EditorToolbar, ResizableTable, ResizableTableCell, ResizableTableHeader, RichEditor, TABLE_COLUMN_CLICK_EVENT, TableBubbleMenu, VoiceInputButton, createDefaultEditorExtensions, resolveHandleTarget } from './chunk.js';
 export { USER_TABLE_RESIZE_ORIGIN } from './chunk.js';
+import './chunk.js';
 import './chunk.js';
 import './chunk.js';
 import './chunk.js';

@@ -2,7 +2,7 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:23ad685efda612d1 -->
+<!-- 类型摘要 sha256:dc2082d42a2a0cf1 -->
 
 ## 运行时导出符号
 
@@ -11,30 +11,59 @@
 - `ensureInlineHtml`
 - `ensureSelectionHtml`
 - `htmlToMarkdown`
+- `projectDocxHtmlToMarkdown`
 
 ## 类型声明（归一化，含本地共享 chunk）
 
 ```ts
 export { C as CONTENT_KIT_VERSION } from './version.js';
+export { e as ensureHtml, a as ensureInlineHtml, b as ensureSelectionHtml, h as htmlToMarkdown } from './convert.js';
 
 /**
- * 强制确保内容为合法 HTML 格式（Markdown 自动解析为 HTML）
+ * docx-projection — Word 转换 HTML 到 Markdown + 结构化复杂表的投影纯函数
+ *
+ * 设计要点：
+ * - 提取 `<style>` 中的居中/右对齐、底纹、字色与加粗类映射；
+ * - 简单表规范化 `<thead>` 交由 `htmlToMarkdown` 转标准 GFM；
+ * - 含 `colspan > 1` / `rowspan > 1` / 嵌套表的复杂表提取为 `DocxRichTable` 结构体，
+ *   以 `<docx-table id="tN">` 占位，对齐容器转为 `<align-block dir="...">`；
+ * - SSR 环境（无 `DOMParser`）或异常输入安全返回空结果，不抛异常。
  */
-declare const ensureHtml: (content: string) => string;
+interface DocxRichCell {
+    lines: string[];
+    isHeader: boolean;
+    colSpan: number;
+    rowSpan: number;
+    align?: 'left' | 'center' | 'right';
+    bg?: string;
+    color?: string;
+    bold?: boolean;
+    nestedTables?: DocxRichTable[];
+}
+interface DocxRichRow {
+    isHeaderRow: boolean;
+    cells: DocxRichCell[];
+}
+interface DocxRichTable {
+    colWidthsPct?: number[];
+    rows: DocxRichRow[];
+}
+interface DocxProjectionResult {
+    markdown: string;
+    tables: Record<string, DocxRichTable>;
+}
 /**
- * 将内容转换为行内 HTML 格式（不包裹 <p> 块级标签，避免选区插入时造成意外断行）
+ * 将 Docxodus 产出的 HTML 投影为 Markdown 与结构化复杂表映射。
  */
-declare const ensureInlineHtml: (content: string) => string;
-/**
- * 为选区替换准备 HTML 内容：
- * - 当 isInline 为 true 且内容不包含块级结构时，返回行内 HTML（避免破坏当前段落导致换行）
- * - 否则返回标准块级 HTML（ensureHtml）
- */
-declare const ensureSelectionHtml: (content: string, isInline?: boolean) => string;
-/**
- * 将 HTML 字符串转换为清洗后的标准 Markdown 字符串
- */
-declare const htmlToMarkdown: (html: string) => string;
+declare function projectDocxHtmlToMarkdown(fullHtml: string): DocxProjectionResult;
 
-export { ensureHtml, ensureInlineHtml, ensureSelectionHtml, htmlToMarkdown };
+export { type DocxProjectionResult, type DocxRichCell, type DocxRichRow, type DocxRichTable, projectDocxHtmlToMarkdown };
+
+import './chunk.js';
+export { projectDocxHtmlToMarkdown } from './chunk.js';
+export { ensureHtml, ensureInlineHtml, ensureSelectionHtml, htmlToMarkdown } from './chunk.js';
+import './chunk.js';
+export { CONTENT_KIT_VERSION } from './chunk.js';
+//# sourceMappingURL=convert.js.map
+//# sourceMappingURL=convert.js.map
 ```

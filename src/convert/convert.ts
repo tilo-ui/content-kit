@@ -204,20 +204,65 @@ turndownService.escape = function (string: string) {
     .replace(/^(\d+)\. /g, '$1\\. ');
 };
 
-// 支持标准 Markdown 表格转换规则
+function collectDirectTableRows(tableNode: any): any[] {
+  const rows: any[] = [];
+  const children = Array.from(tableNode.childNodes || []) as any[];
+  for (const child of children) {
+    const tag = String(child?.nodeName || '').toUpperCase();
+    if (tag === 'TR') {
+      rows.push(child);
+    } else if (tag === 'THEAD' || tag === 'TBODY' || tag === 'TFOOT') {
+      const sectionChildren = Array.from(child.childNodes || []) as any[];
+      for (const sc of sectionChildren) {
+        if (String(sc?.nodeName || '').toUpperCase() === 'TR') {
+          rows.push(sc);
+        }
+      }
+    }
+  }
+  return rows;
+}
+
+function expandRowCells(tr: any): string[] {
+  const cells: string[] = [];
+  const children = Array.from(tr.childNodes || []) as any[];
+  for (const child of children) {
+    const tag = String(child?.nodeName || '').toUpperCase();
+    if (tag !== 'TD' && tag !== 'TH') continue;
+    const rawSpan =
+      typeof child.getAttribute === 'function' ? child.getAttribute('colspan') : null;
+    const colSpan = Math.max(1, Number.parseInt(rawSpan || '1', 10) || 1);
+    const text = String(child.textContent || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\|/g, '\\|');
+    cells.push(text);
+    for (let i = 1; i < colSpan; i += 1) {
+      cells.push('');
+    }
+  }
+  return cells;
+}
+
+// 支持标准 Markdown 表格转换规则（纯子节点遍历排除嵌套表，按最大 colspan 补齐列数）
 turndownService.addRule('table', {
   filter: 'table',
   replacement: function (_content: string, node: any) {
-    if (!node || typeof node.querySelectorAll !== 'function') return '\n\n' + _content + '\n\n';
-    const rows = Array.from(node.querySelectorAll('tr')) as any[];
-    if (rows.length === 0) return '';
-    const tableLines = rows.map((row: any, idx: number) => {
-      const cells = Array.from(row.children).map((cell: any) =>
-        cell.textContent.trim().replace(/\|/g, '\\|')
-      );
-      const line = `| ${cells.join(' | ')} |`;
+    if (!node || !node.childNodes) return '\n\n' + _content + '\n\n';
+    const rawRows = collectDirectTableRows(node);
+    if (rawRows.length === 0) return '';
+    const matrix = rawRows.map((row: any) => expandRowCells(row));
+    const maxCols = matrix.reduce((acc, r) => Math.max(acc, r.length), 0);
+    if (maxCols === 0) return '';
+
+    const tableLines = matrix.map((cells, idx) => {
+      const padded =
+        cells.length < maxCols
+          ? [...cells, ...Array<string>(maxCols - cells.length).fill('')]
+          : cells;
+      const line = `| ${padded.join(' | ')} |`;
       if (idx === 0) {
-        const separator = `| ${cells.map(() => '---').join(' | ')} |`;
+        const separator = `| ${Array<string>(maxCols).fill('---').join(' | ')} |`;
         return `${line}\n${separator}`;
       }
       return line;
@@ -283,10 +328,15 @@ export const htmlToMarkdown = (html: string): string => {
     .replace(/<p><\/p>$/i, '')
     .replace(/<p><br\s*\/?><\/p>$/i, '');
   const md = turndownService.turndown(cleaned).trim();
-  // 合并相邻相同的 <div align="X"> 容器，保持 Markdown 简洁优雅
-  const merged = md.replace(
-    /<\/div>\s*<div\s+align=["'](center|right)["']>/gi,
-    '\n\n',
-  );
+  // 仅合并相邻同方向的 <div align="X"> 容器，避免吞并紧邻的异向对齐块
+  let merged = md;
+  let prev: string;
+  do {
+    prev = merged;
+    merged = merged.replace(
+      /(<div\s+align=["'](center|right)["']>(?:(?!<\/div>)[\s\S])*?)<\/div>\s*<div\s+align=["']\2["']>/gi,
+      (_m: string, head: string) => `${head.trimEnd()}\n\n`,
+    );
+  } while (merged !== prev);
   return merged;
 };

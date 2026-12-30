@@ -20,3 +20,5 @@ export * from './useStreaming';
 export { defaultUrlTransform, type UrlTransform } from 'react-markdown';
 export * from './MarkdownContent';
 export * from './StreamingMarkdown';
+export * from './DocxMarkdownProjection';
+export * from './reviewTags';

@@ -475,3 +475,101 @@
   padding-top: 8mm;
 }
 
+/* ── 审阅报告自定义标签 Preset（risk-chip / change-chip / anchor-jump） ─────── */
+.tk-review-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.tk-review-risk-high {
+  background: rgba(185, 28, 28, 0.12);
+  color: #b91c1c;
+}
+
+.tk-review-risk-medium {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.tk-review-risk-low {
+  background: rgba(21, 128, 61, 0.12);
+  color: #15803d;
+}
+
+.tk-review-change-replace {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.tk-review-change-insert {
+  background: rgba(21, 128, 61, 0.12);
+  color: #15803d;
+}
+
+.tk-review-change-delete {
+  background: rgba(185, 28, 28, 0.12);
+  color: #b91c1c;
+}
+
+.tk-review-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border: 1px solid var(--tk-border);
+  border-radius: var(--tk-radius-chip);
+  background: var(--tk-surface-low);
+  color: var(--tk-tertiary);
+  font-size: 0.75em;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.tk-review-jump-btn:hover {
+  border-color: var(--tk-tertiary);
+}
+
+/* ── Word HTML Markdown 投影与结构化富表格 ─────────────────────────────────── */
+.tk-docx-projection {
+  width: 100%;
+  min-width: 0;
+  padding: 20px 24px;
+  background: var(--tk-card);
+  color: var(--tk-text-body);
+}
+
+.tk-docx-rich-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.tk-docx-rich-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--tk-table-border);
+  font-size: 0.8125rem;
+}
+
+.tk-docx-rich-table th,
+.tk-docx-rich-table td {
+  padding: 6px 8px;
+  border: 1px solid var(--tk-table-border);
+  vertical-align: top;
+}
+
+.tk-docx-rich-table-nested {
+  margin: 6px 0 0;
+}
+
+.tk-docx-rich-cell-line + .tk-docx-rich-cell-line {
+  margin-top: 2px;
+}
+

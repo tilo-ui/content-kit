@@ -2,16 +2,19 @@
 
 > 自动生成，请勿手改。刷新：`pnpm api:update`。校验：`pnpm api:check`。
 
-<!-- 类型摘要 sha256:5a5292adb40b8a55 -->
+<!-- 类型摘要 sha256:17b7aeb40d453123 -->
 
 ## 运行时导出符号
 
 - `CONTENT_KIT_VERSION`
+- `DocxMarkdownProjection`
 - `MARKDOWN_PROSE_CLASSES`
 - `MarkdownContent`
 - `MarkdownStreamContext`
+- `REVIEW_CUSTOM_TAGS`
 - `StreamingMarkdown`
 - `applyStreamingCompletion`
+- `createReviewTagComponents`
 - `defaultMarkdownClassName`
 - `defaultMarkdownComponents`
 - `defaultRemarkPlugins`
@@ -286,5 +289,36 @@ interface StreamingMarkdownProps extends MarkdownContentProps {
 }
 declare function StreamingMarkdown({ isStreaming, hasNextChunk, tail, enableAnimation, incompleteMarkdown, smooth, content, ...rest }: StreamingMarkdownProps): React.JSX.Element;
 
-export { type CustomTagComponents, type CustomTagProps, type DefaultStyleCategory, type IncompleteComponentProps, type IncompleteMarkdownComponentMap, type IncompleteMarkdownMode, MARKDOWN_PROSE_CLASSES, MarkdownContent, type MarkdownContentProps, type MarkdownDebugOptions, type MarkdownMetrics, type MarkdownPreprocessOptions, MarkdownStreamContext, type MarkdownStreamState, type StreamStatus, StreamingMarkdown, type StreamingMarkdownProps, type StreamingSmoothOptions, type StreamingUnit, type UseStreamingOptions, type UseStreamingResult, applyStreamingCompletion, defaultMarkdownClassName, defaultMarkdownComponents, defaultRemarkPlugins, preprocessMarkdown, remarkHtmlBreaks, remarkStreamingIncomplete, useMarkdownStream, useStreaming };
+/**
+ * DocxMarkdownProjection — 将 Word HTML 投影渲染为 Markdown + 结构化富表格视图
+ *
+ * 归属于 `/markdown` 入口（消费 `MarkdownContent` 与 `/convert` 投影纯函数），
+ * 确保 `/docx` 子入口保持零 `react-markdown` / `remark-gfm` / `turndown` 耦合。
+ */
+
+interface DocxMarkdownProjectionProps {
+    html: string;
+    emptyText?: string;
+    className?: string;
+    testId?: string;
+}
+declare function DocxMarkdownProjection({ html, emptyText, className, testId, }: DocxMarkdownProjectionProps): React.JSX.Element;
+
+/**
+ * reviewTags — 审阅报告自定义白名单标签 Preset（<risk-chip> / <change-chip> / <anchor-jump>）
+ *
+ * 与 MarkdownContent / StreamingMarkdown 的 `customTags` + `customTagComponents` 配合使用，
+ * 可直接串联 `DocxPreviewHandle.scrollToAnchor` / `scrollToText`。
+ */
+
+declare const REVIEW_CUSTOM_TAGS: readonly ["risk-chip", "change-chip", "anchor-jump"];
+type ReviewRiskLevel = 'high' | 'medium' | 'low';
+type ReviewChangeKind = 'replace' | 'insert' | 'delete';
+interface ReviewTagPresetOptions {
+    onJumpAnchor?: (needle: string, anchorId?: string) => void;
+    jumpTitlePrefix?: string;
+}
+declare function createReviewTagComponents(options?: ReviewTagPresetOptions): CustomTagComponents;
+
+export { type CustomTagComponents, type CustomTagProps, type DefaultStyleCategory, DocxMarkdownProjection, type DocxMarkdownProjectionProps, type IncompleteComponentProps, type IncompleteMarkdownComponentMap, type IncompleteMarkdownMode, MARKDOWN_PROSE_CLASSES, MarkdownContent, type MarkdownContentProps, type MarkdownDebugOptions, type MarkdownMetrics, type MarkdownPreprocessOptions, MarkdownStreamContext, type MarkdownStreamState, REVIEW_CUSTOM_TAGS, type ReviewChangeKind, type ReviewRiskLevel, type ReviewTagPresetOptions, type StreamStatus, StreamingMarkdown, type StreamingMarkdownProps, type StreamingSmoothOptions, type StreamingUnit, type UseStreamingOptions, type UseStreamingResult, applyStreamingCompletion, createReviewTagComponents, defaultMarkdownClassName, defaultMarkdownComponents, defaultRemarkPlugins, preprocessMarkdown, remarkHtmlBreaks, remarkStreamingIncomplete, useMarkdownStream, useStreaming };
 ```

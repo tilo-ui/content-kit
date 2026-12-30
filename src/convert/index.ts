@@ -11,3 +11,10 @@ export {
   ensureSelectionHtml,
   htmlToMarkdown,
 } from './convert';
+export {
+  projectDocxHtmlToMarkdown,
+  type DocxProjectionResult,
+  type DocxRichCell,
+  type DocxRichRow,
+  type DocxRichTable,
+} from './docx-projection';
