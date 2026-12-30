@@ -7,7 +7,10 @@
 #   SYNC_TARGET    目标仓完整地址（必填）。CI 用 https://<host>/<org>/<repo>.git；
 #                  本地演练可用绝对路径或 file:// 地址（此时不需要凭据）。
 #   SYNC_AUTH_USER https 目标仓的 Basic 用户名：CNB 用 cnb，GitHub 用 x-access-token。
-#   SYNC_TOKEN     https 目标仓访问令牌（由 CI 密钥注入，禁止写入仓库）。
+#   令牌按目标仓自动取对应环境变量（均由 CI 密钥注入，禁止写入仓库）：
+#     CNB_TOKEN    目标为 cnb.cool（GitHub Actions 由 secrets.CNB_TOKEN 注入）；
+#     GITHUB_TOKEN 目标为 github.com（CNB 侧由密钥仓 github.yml 注入）；
+#     SYNC_TOKEN   其它 https 目标使用的通用令牌。
 #   SYNC_BRANCH    要同步的分支名；与 SYNC_TAG 至少填一个。
 #   SYNC_TAG       要同步的标签名；与 SYNC_BRANCH 至少填一个。
 #
@@ -33,23 +36,33 @@ fi
 
 AUTH_B64=""
 TOKEN_SHAPE=""
+TOKEN=""
+TOKEN_VAR="SYNC_TOKEN"
+case "$SYNC_TARGET" in
+  https://cnb.cool/*) TOKEN_VAR="CNB_TOKEN"; TOKEN="${CNB_TOKEN:-}" ;;
+  https://github.com/*) TOKEN_VAR="GITHUB_TOKEN"; TOKEN="${GITHUB_TOKEN:-}" ;;
+esac
+TOKEN="${TOKEN:-${SYNC_TOKEN:-}}"
 case "$SYNC_TARGET" in
   https://*|http://*)
     : "${SYNC_AUTH_USER:?SYNC_AUTH_USER 未设置（https 目标仓必填）}"
-    : "${SYNC_TOKEN:?SYNC_TOKEN 未设置（CI 密钥未注入）}"
-    # 密钥文件用块标量或多行写法时，令牌末尾常带换行；拼进 Basic 凭据照样「合法」，但目标端只会回 401。
-    # 这里裁掉首尾空白并显式告知，避免把配置问题查成令牌过期。
-    TRIMMED_TOKEN="$(printf '%s' "$SYNC_TOKEN" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-    if [ -z "$TRIMMED_TOKEN" ]; then
-      echo "ERROR: SYNC_TOKEN 去掉空白后为空" >&2
+    if [ -z "$TOKEN" ]; then
+      echo "ERROR: ${TOKEN_VAR} 未设置（CI 密钥未注入）" >&2
       exit 1
     fi
-    if [ "$TRIMMED_TOKEN" != "$SYNC_TOKEN" ]; then
-      echo ">> SYNC_TOKEN 含首尾空白或换行，已自动裁剪（常见于密钥文件多行写法）" >&2
+    # 密钥文件用块标量或多行写法时，令牌末尾常带换行；拼进 Basic 凭据照样「合法」，但目标端只会回 401。
+    # 这里裁掉首尾空白并显式告知，避免把配置问题查成令牌过期。
+    TRIMMED_TOKEN="$(printf '%s' "$TOKEN" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    if [ -z "$TRIMMED_TOKEN" ]; then
+      echo "ERROR: ${TOKEN_VAR} 去掉空白后为空" >&2
+      exit 1
     fi
-    SYNC_TOKEN="$TRIMMED_TOKEN"
-    AUTH_B64="$(printf '%s:%s' "$SYNC_AUTH_USER" "$SYNC_TOKEN" | base64 | tr -d '\n')"
-    case "$SYNC_TOKEN" in
+    if [ "$TRIMMED_TOKEN" != "$TOKEN" ]; then
+      echo ">> ${TOKEN_VAR} 含首尾空白或换行，已自动裁剪（常见于密钥文件多行写法）" >&2
+    fi
+    TOKEN="$TRIMMED_TOKEN"
+    AUTH_B64="$(printf '%s:%s' "$SYNC_AUTH_USER" "$TOKEN" | base64 | tr -d '\n')"
+    case "$TOKEN" in
       ghp_*) TOKEN_SHAPE="经典 PAT（ghp_ 前缀）" ;;
       github_pat_*) TOKEN_SHAPE="细粒度 PAT（github_pat_ 前缀）" ;;
       *) TOKEN_SHAPE="非 GitHub PAT 常见前缀，确认密钥是否贴错" ;;
@@ -83,8 +96,8 @@ probe_remote() {
     {
       if [ -n "$AUTH_B64" ]; then
         echo "ERROR: 无法访问 ${SYNC_TARGET}：目标端拒绝鉴权或网络不可达。"
-        echo "       排查项：SYNC_TOKEN 是否过期、是否对目标仓有写权限、SYNC_AUTH_USER 是否与令牌类型匹配。"
-        echo "       令牌形态：${#SYNC_TOKEN} 字符，${TOKEN_SHAPE}（仅供定位配置问题，不输出令牌内容）"
+        echo "       排查项：${TOKEN_VAR} 是否过期、是否对目标仓有写权限、SYNC_AUTH_USER 是否与令牌类型匹配。"
+        echo "       令牌形态：${#TOKEN} 字符，${TOKEN_SHAPE}（仅供定位配置问题，不输出令牌内容）"
       else
         echo "ERROR: 无法访问 ${SYNC_TARGET}：目标仓不存在或不可达。"
       fi

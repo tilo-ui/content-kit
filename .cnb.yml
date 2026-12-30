@@ -72,7 +72,6 @@
         - name: 同步当前分支到 GitHub
           script: |
             set -e
-            export SYNC_TOKEN="${GITHUB_TOKEN:?GITHUB_TOKEN 未注入：检查密钥仓 github.yml 的可见性与令牌权限}"
             export SYNC_BRANCH="$CNB_BRANCH"
             bash scripts/ci/sync-mirror.sh
 
@@ -90,6 +89,5 @@ $:
         - name: 同步当前 Tag 到 GitHub
           script: |
             set -e
-            export SYNC_TOKEN="${GITHUB_TOKEN:?GITHUB_TOKEN 未注入：检查密钥仓 github.yml 的可见性与令牌权限}"
             export SYNC_TAG="$CNB_BRANCH"
             bash scripts/ci/sync-mirror.sh
