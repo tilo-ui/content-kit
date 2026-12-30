@@ -91,4 +91,47 @@ describe('Demo DocxPage', () => {
     const locateBtn = screen.getByRole('button', { name: 'Locate Section 1' });
     expect(locateBtn).toHaveAttribute('title', 'Locate in document: "20 business days"');
   });
+
+  it('支持切换横竖混排长表、仅修订无批注、无修订定稿、仅格式修订及宽窄容器模拟', () => {
+    render(<DocxPage />);
+
+    // 宽窄容器模拟
+    const stage = screen.getByTestId('docx-demo-stage');
+    expect(stage).not.toHaveClass('docx-stage-narrow');
+    fireEvent.click(screen.getByTestId('docx-viewport-narrow'));
+    expect(stage).toHaveClass('docx-stage-narrow');
+    fireEvent.click(screen.getByTestId('docx-viewport-wide'));
+    expect(stage).not.toHaveClass('docx-stage-narrow');
+
+    // 切到横竖混排长表：自动开启分页，验证 ≥ 3 页且同时含 portrait 与 landscape
+    fireEvent.click(screen.getByRole('tab', { name: '横竖混排长表' }));
+    const iframe = screen.getByTestId('docx-preview-iframe') as HTMLIFrameElement;
+    const doc = document.implementation.createHTMLDocument('demo-multipage');
+    doc.open();
+    doc.write(iframe.getAttribute('srcdoc') || '');
+    doc.close();
+    Object.defineProperty(iframe, 'contentDocument', { configurable: true, get: () => doc });
+    fireEvent.load(iframe);
+    const pageBoxes = Array.from(doc.querySelectorAll('.page-box'));
+    expect(pageBoxes.length).toBeGreaterThanOrEqual(3);
+    const orientations = new Set(pageBoxes.map((el) => el.getAttribute('data-orientation')));
+    expect(orientations.has('portrait')).toBe(true);
+    expect(orientations.has('landscape')).toBe(true);
+
+    // 切到仅修订无批注：存在修订、无批注入口
+    fireEvent.click(screen.getByRole('tab', { name: '仅修订无批注' }));
+    fireEvent.click(screen.getByTestId('docx-expand-comments-btn'));
+    expect(screen.queryByTestId('docx-panel-tab-comments')).not.toBeInTheDocument();
+    expect(screen.getByTestId('docx-revision-author-filter')).toBeInTheDocument();
+
+    // 切到无修订定稿：无审阅抽屉入口按钮
+    fireEvent.click(screen.getByRole('tab', { name: '无修订定稿' }));
+    expect(screen.queryByTestId('docx-expand-comments-btn')).not.toBeInTheDocument();
+
+    // 切到修订对比 -> 仅格式修订：渲染非正文差异横幅而非无差异空态
+    fireEvent.click(screen.getByRole('tab', { name: '修订对比' }));
+    fireEvent.click(screen.getByRole('tab', { name: '仅格式修订' }));
+    expect(screen.getByTestId('docx-compare-non-text-diff')).toBeInTheDocument();
+    expect(screen.queryByTestId('docx-compare-no-diff')).not.toBeInTheDocument();
+  });
 });

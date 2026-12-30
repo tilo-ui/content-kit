@@ -85,6 +85,14 @@ const components = {
 const html = ensureHtml(markdown);
 const md = htmlToMarkdown(html); // 修复 colspan 合并表头与嵌套表拍平
 const projected = projectDocxHtmlToMarkdown(docxHtml); // 提取复杂表与样式对齐`,
+  docxConvert: `import { projectDocxHtmlToMarkdown } from '@tilo-ui/content-kit/convert';
+import { DocxMarkdownProjection } from '@tilo-ui/content-kit/markdown';
+
+// 1) 结构化提取 Word HTML（保留居中/右对齐、普通表转 GFM、复杂表提取元数据）
+const { markdown, tables } = projectDocxHtmlToMarkdown(docxHtml);
+
+// 2) 直接渲染可阅读的 Markdown + 富表格对照视图（零 WASM）
+<DocxMarkdownProjection html={docxHtml} />`,
   content: `import {
   sanitizeHtml,
   isMarkdown,
@@ -232,4 +240,21 @@ const tags = createReviewTagComponents({
   customTagComponents={tags}
   paragraphTag="div"
 />`,
+  convert: `import {
+  ensureHtml,
+  htmlToMarkdown,
+  projectDocxHtmlToMarkdown,
+} from '@tilo-ui/content-kit/convert';
+
+const html = ensureHtml(markdown);
+const md = htmlToMarkdown(html); // Expands colspan headers & excludes nested tables
+const projected = projectDocxHtmlToMarkdown(docxHtml); // Extracts rich tables & style alignments`,
+  docxConvert: `import { projectDocxHtmlToMarkdown } from '@tilo-ui/content-kit/convert';
+import { DocxMarkdownProjection } from '@tilo-ui/content-kit/markdown';
+
+// 1) Extract structured Markdown + rich table metadata from Word HTML
+const { markdown, tables } = projectDocxHtmlToMarkdown(docxHtml);
+
+// 2) Render the readable Markdown + rich tables view (zero WASM)
+<DocxMarkdownProjection html={docxHtml} emptyText="No content to display" />`,
 } as const;

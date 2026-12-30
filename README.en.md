@@ -23,6 +23,13 @@ Most AI products end up with the same problem: a model streams tokens into a fro
 
 It was originally built for a legal-document production system, which is why it carries one domain-specific entry (`/legal`) alongside domain-agnostic ones. That entry is optional; skip it and the rest behaves like any content toolkit.
 
+## Why it matters in the AI Agent era
+
+- **Outputs have outgrown chat bubbles**: Agents increasingly produce deliverables — structured proposals, contracts, complex merged tables, Mermaid architecture diagrams, and Word redlines — where generic chat renderers break on mid-stream tables, Word HTML styling, and round-trip editing.
+- **Full human-agent collaboration loop**: Covers SSE streaming (`StreamingMarkdown`), tracked-change review & dual-document comparison (`/docx` + review-tag anchor linking), rich collaborative editing with isolated undo (`/tiptap` + `/collab`), and HTML ⇄ Markdown round-trips (`/convert` + `/content`).
+- **Battle-tested plumbing instead of fragile glue**: Unclosed-syntax streaming completion with flicker-free finalization, allow-list HTML/URL sanitization, injection-safe `--tk-*` theme-token contracts, and parity-checked table column widths — solved once and backed by automated tests.
+- **Composable, zero-bundling, domain-agnostic**: Nine independent entry points with optional `peerDependencies`. Import only `/markdown` for streaming or only `/docx` for Word review without pulling in editors, collaboration libraries, or domain rules.
+
 ## Entry points
 
 | Entry | Responsibility | Runtime deps |
@@ -271,8 +278,20 @@ Created during the submission period: the multi-entry zero-bundling packaging la
 
 ## Third-party dependencies
 
-Runtime: `marked`, `turndown` (MIT).  
-Peer (all optional): React, React DOM, Tiptap and ProseMirror packages, `react-markdown`, `remark-gfm`, `mermaid`, `docxodus`, `yjs`, `y-websocket`, `@tiptap/y-tiptap` — each used under its own license, none bundled.
+Only `marked` and `turndown` are runtime dependencies; all others are optional `peerDependencies` supplied by the host and never bundled. Each library is used under its own license.
+
+| Library | Role | Entry / Purpose | Git Homepage |
+| --- | --- | --- | --- |
+| **marked** | Runtime | `/convert`: Markdown → HTML parsing | <https://github.com/markedjs/marked> |
+| **turndown** | Runtime | `/convert`: HTML → Markdown conversion | <https://github.com/mixmark-io/turndown> |
+| **React** (`react` / `react-dom`) | Optional peer | Component rendering foundation | <https://github.com/facebook/react> |
+| **react-markdown** | Optional peer | `/markdown`: unified static & streaming renderer | <https://github.com/remarkjs/react-markdown> |
+| **remark-gfm** | Optional peer | `/markdown`: GFM tables & extended syntax | <https://github.com/remarkjs/remark-gfm> |
+| **Tiptap** (`@tiptap/*`) | Optional peer | `/tiptap` `/collab`: rich-text editor & collaboration extensions | <https://github.com/ueberdosis/tiptap> |
+| **ProseMirror** (`prosemirror-model` / `state` / `tables`) | Optional peer | `/tiptap`: document model & resizable tables | [prosemirror](https://github.com/ProseMirror/prosemirror) · [prosemirror-tables](https://github.com/ProseMirror/prosemirror-tables) |
+| **Yjs / y-websocket** | Optional peer | `/collab`: CRDT collaboration & awareness | [yjs](https://github.com/yjs/yjs) · [y-websocket](https://github.com/yjs/y-websocket) |
+| **Mermaid** | Optional peer | `/mermaid`: dynamic on-demand diagram rendering | <https://github.com/mermaid-js/mermaid> |
+| **Docxodus** | Optional peer (host-supplied Worker/WASM) | `/docx`: Word review & redline comparison | <https://github.com/JSv4/Docxodus> |
 
 ## Contributing
 

@@ -91,4 +91,46 @@ describe('Demo 全站中英双语路由与页面渲染', () => {
       screen.getByText(/Content rendering and editing SDK for AI-agent frontends/),
     ).toBeInTheDocument();
   });
+
+  it('#/convert 与 #/convert/en 渲染 Word HTML 转换演示卡并支持三视图切换', () => {
+    window.location.hash = '#/convert';
+    const { unmount } = render(<App />);
+
+    expect(screen.getByText('Word（.docx HTML）转 Markdown 与效果预览')).toBeInTheDocument();
+    expect(screen.getByTestId('docx-convert-rendered')).toBeInTheDocument();
+    expect(screen.getByTestId('docx-convert-stats')).toHaveTextContent('复杂表:');
+
+    fireEvent.click(screen.getByRole('tab', { name: '原始效果预览' }));
+    expect(screen.getByTestId('docx-convert-iframe')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: '结构化结果' }));
+    expect(screen.getByTestId('docx-convert-structured')).toHaveTextContent('"tables"');
+
+    fireEvent.click(screen.getByRole('tab', { name: '纯 GFM 对比' }));
+    expect(screen.getByTestId('docx-convert-gfm')).toHaveTextContent('核心接口可用性');
+
+    unmount();
+
+    window.location.hash = '#/convert/en';
+    render(<App />);
+    expect(screen.getByText('Word (.docx HTML) to Markdown & Preview')).toBeInTheDocument();
+    expect(screen.getByTestId('docx-convert-rendered')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Pure GFM Compare' }));
+    expect(screen.getByTestId('docx-convert-gfm')).toHaveTextContent('Core API Availability');
+  });
+
+  it('首页 #/ 与 #/en 均展示 AI Agent 时代价值章节', () => {
+    window.location.hash = '#/';
+    const { unmount } = render(<App />);
+    expect(
+      screen.getByRole('heading', { name: '面向可交付文档，而非聊天气泡。' }),
+    ).toBeInTheDocument();
+    unmount();
+
+    window.location.hash = '#/en';
+    render(<App />);
+    expect(
+      screen.getByRole('heading', { name: 'Built for deliverables, not just chat bubbles.' }),
+    ).toBeInTheDocument();
+  });
 });

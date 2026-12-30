@@ -71,6 +71,72 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className="chapter" id="agent-era" aria-labelledby="agent-era-title">
+        <div className="chapter-head">
+          <p className="step">{isEn ? 'AI Agent Era' : 'AI Agent 时代'}</p>
+          <h2 id="agent-era-title">
+            {isEn
+              ? 'Built for deliverables, not just chat bubbles.'
+              : '面向可交付文档，而非聊天气泡。'}
+          </h2>
+          <p className="lede">
+            {isEn
+              ? 'When AI agents move from Q&A to producing contracts, specs, tables, diagrams, and Word redlines, teams repeatedly rebuild the same fragile content layer. @tilo-ui/content-kit packages that layer into composable, tested building blocks.'
+              : '当 AI Agent 从问答走向生成方案、合同、复杂表格、架构图与 Word 修订稿时，几乎每个团队都会重复补同一层脆弱的内容胶水。@tilo-ui/content-kit 把这层基础设施沉淀成按需组合的开源积木。'}
+          </p>
+        </div>
+        <div className="proof-list">
+          <article className="proof-item">
+            <h3>
+              {isEn
+                ? 'From chat replies to structured deliverables'
+                : '输出形态从“聊天气泡”升级为“可交付文档”'}
+            </h3>
+            <p>
+              {isEn
+                ? 'Handles long-form Markdown, mid-stream tables, Mermaid diagrams, merged Word headers, and tracked-change reviews that standard chat renderers drop or break.'
+                : '稳定承接长文 Markdown、流式半成品表格、Mermaid 图表、Word 合并表头与修订批注，避免普通聊天框在中途截断与复杂样式上频繁崩坏。'}
+            </p>
+          </article>
+          <article className="proof-item">
+            <h3>
+              {isEn
+                ? 'Closes the full human-agent loop'
+                : '打通人机协作完整闭环'}
+            </h3>
+            <p>
+              {isEn
+                ? 'Connects SSE streaming (/markdown), Word review and redline compare (/docx), human editing and Yjs undo isolation (/tiptap + /collab), and clean round-trip conversion (/convert + /content).'
+                : '从 SSE 流式输出（/markdown）、Word 审阅与修订对比（/docx）、人机协同编辑与撤销隔离（/tiptap + /collab），到 HTML ⇄ Markdown 双向回写（/convert + /content），覆盖生成、审阅、编辑到入库全链路。'}
+            </p>
+          </article>
+          <article className="proof-item">
+            <h3>
+              {isEn
+                ? 'Reliable plumbing instead of ad-hoc fixes'
+                : '把重复踩坑的脆弱胶水沉淀为基础设施'}
+            </h3>
+            <p>
+              {isEn
+                ? 'Flicker-free stream-to-final rendering, allow-list HTML/URL sanitization, injection-safe --tk-* theme contracts, and parity-checked table widths — tested once and reused everywhere.'
+                : '未闭合语法自动补全与零闪烁切换、白名单 HTML / URL 安全过滤、可下发但防注入的 --tk-* 主题契约、前后端一致的表格列宽分配，一次性做好并有自动化测试护航。'}
+            </p>
+          </article>
+          <article className="proof-item">
+            <h3>
+              {isEn
+                ? 'Pick only what you need, zero lock-in'
+                : '按需组合、零捆绑、零业务绑定'}
+            </h3>
+            <p>
+              {isEn
+                ? 'Nine independent entry points with optional peerDependencies. Use /markdown or /docx standalone without bundling editors, collaboration libraries, or domain-specific rules.'
+                : '9 个独立子入口与可选 peerDependencies。只用流式渲染就只引 /markdown，只做 Word 审阅就只引 /docx，不强绑编辑器、协同库或特定行业规则。'}
+            </p>
+          </article>
+        </div>
+      </section>
+
       <ProofSection />
 
       <section className="home-next" aria-label={isEn ? 'More pages' : '更多入口'}>

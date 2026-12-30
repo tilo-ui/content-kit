@@ -15,6 +15,13 @@
 
 一套**按需引入、零捆绑**的前端内容能力库：你只取自己要的那一块，其余不会进包。它脱胎于真实的法律文书生产系统，**核心面向 AI Agent 相关前端**——尤其擅长对接后端 SSE 流式输出，边收边渲染，把 token 流实时变成可用内容。核心层与具体产品解耦，也可独立用于任何需要富内容渲染 / 编辑的场景。
 
+## 为什么在 AI Agent 时代需要它
+
+- **输出形态从“聊天气泡”升级为“可交付文档”**：Agent 生成的不再是几行问答，而是长篇方案、合同、带合并单元格的复杂表格、Mermaid 架构图与 Word 修订稿；普通聊天渲染器在中途截断的表格、复杂 Word 样式与双向回写上会频繁崩坏。
+- **打通人机协作完整闭环**：从后端 SSE 流式输出（`StreamingMarkdown`）、结构化审阅与双文档修订对比（`/docx` + 审阅标签联动）、人机协同编辑与撤销隔离（`/tiptap` + `/collab`），到 HTML ⇄ Markdown 双向回写（`/convert` + `/content`），覆盖 Agent 内容从生成、审阅、编辑到入库的全链路。
+- **把重复造的脆弱胶水沉淀为可靠基础设施**：流式未闭合语法补全与零闪烁切换、白名单 HTML / URL 安全过滤、后端可下发但防注入的 `--tk-*` 主题契约、前后端一致的表格列宽分配——每个 AI 应用都会踩一遍的坑，一次性解决并由自动化测试护航。
+- **按需组合、零捆绑、零业务绑定**：9 个独立子入口与可选 `peerDependencies`，只用流式渲染就只引 `/markdown`，只做 Word 审阅就只引 `/docx`，不把编辑器、协同或特定行业规则强行塞进主包。
+
 ## ✨ 特性
 
 - 🧩 **多入口、按需引入**：`/content` `/convert` `/legal` `/markdown` `/mermaid` `/docx` `/tiptap` `/collab` `/theme`，各入口彼此独立。
@@ -224,6 +231,23 @@ pnpm typecheck
 ## 🗺️ 范围
 
 本库聚焦**内容渲染与编辑的共享能力**。部分能力带域约束：样式按 Tilo 设计 token 体系、法律文书规则仅对中文公文成立、协同产品态通过可注入适配器解耦。复用前请确认与你的系统兼容。完整设计见仓库 `src/` 注释与 `api/` 快照。
+
+## 🧱 核心第三方库
+
+仅 `marked` 与 `turndown` 为运行时依赖；其余均为可选 `peerDependencies`，由宿主按需提供、SDK 不打包。
+
+| 库 | 依赖类型 | 对应入口 / 用途 | Git 主页 |
+| --- | --- | --- | --- |
+| **marked** | 运行依赖 | `/convert`：Markdown → HTML 解析 | <https://github.com/markedjs/marked> |
+| **turndown** | 运行依赖 | `/convert`：HTML → Markdown 转换 | <https://github.com/mixmark-io/turndown> |
+| **React** (`react` / `react-dom`) | 可选 peer | 组件渲染基座 | <https://github.com/facebook/react> |
+| **react-markdown** | 可选 peer | `/markdown`：静态与流式同源渲染 | <https://github.com/remarkjs/react-markdown> |
+| **remark-gfm** | 可选 peer | `/markdown`：GFM 表格与扩展语法 | <https://github.com/remarkjs/remark-gfm> |
+| **Tiptap** (`@tiptap/*`) | 可选 peer | `/tiptap` `/collab`：富文本编辑器与协同扩展 | <https://github.com/ueberdosis/tiptap> |
+| **ProseMirror** (`prosemirror-model` / `state` / `tables`) | 可选 peer | `/tiptap`：底层文档模型与表格列宽 | [prosemirror](https://github.com/ProseMirror/prosemirror) · [prosemirror-tables](https://github.com/ProseMirror/prosemirror-tables) |
+| **Yjs / y-websocket** | 可选 peer | `/collab`：CRDT 协同与在线态 | [yjs](https://github.com/yjs/yjs) · [y-websocket](https://github.com/yjs/y-websocket) |
+| **Mermaid** | 可选 peer | `/mermaid`：动态按需图表渲染 | <https://github.com/mermaid-js/mermaid> |
+| **Docxodus** | 可选 peer（宿主注入 Worker/WASM） | `/docx`：Word 审阅与修订对比 | <https://github.com/JSv4/Docxodus> |
 
 ## 📄 License
 

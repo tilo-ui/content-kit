@@ -14,7 +14,7 @@ import { SplitPanes } from './SplitPanes';
 import { Tabs } from './Tabs';
 import { Accordion } from './Accordion';
 import { CodeSample } from './CodeSample';
-import { SNIPPETS } from '../data/snippets';
+import { SNIPPETS, SNIPPETS_EN } from '../data/snippets';
 import { CONVERT_COMPLEX_TABLE_SAMPLE } from '../data/docxSamples';
 
 const MARKDOWN_SAMPLE_ZH = `**用户**：陈女士，金卡会员，近 30 天下单 4 次。
@@ -210,7 +210,7 @@ export function ConvertDemo() {
               : 'ensureHtml / ensureInlineHtml / htmlToMarkdown 的最小用法。'
           }
         >
-          <CodeSample label="/convert" code={SNIPPETS.convert} />
+          <CodeSample label="/convert" code={isEn ? SNIPPETS_EN.convert : SNIPPETS.convert} />
         </Accordion>
       </div>
     </DemoCard>

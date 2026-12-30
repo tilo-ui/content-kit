@@ -2253,3 +2253,67 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── /docx 多样例工具栏与宽窄容器模拟 ────────────────────────────────────── */
+.docx-sample-bar {
+  justify-content: flex-start;
+  background: var(--site-surface);
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.docx-sample-bar .demo-tabs {
+  flex-wrap: wrap;
+}
+
+.docx-stage {
+  transition: max-width 0.2s ease;
+}
+
+.docx-stage-narrow {
+  max-width: 520px;
+  margin: 12px auto;
+  padding: 8px;
+  border: 1px dashed var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-surface-low);
+}
+
+/* ── /convert Word HTML 转换对照演示卡 ───────────────────────────────────── */
+.docx-convert-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.docx-convert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.docx-convert-iframe {
+  width: 100%;
+  min-height: 300px;
+  border: 1px solid var(--site-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.docx-convert-preview {
+  min-height: 300px;
+  max-height: 460px;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--site-border);
+  border-radius: 8px;
+  background: var(--site-surface);
+}
+
+.docx-convert-code {
+  min-height: 300px;
+  max-height: 460px;
+  overflow: auto;
+}
