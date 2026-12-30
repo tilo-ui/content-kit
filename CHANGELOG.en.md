@@ -10,6 +10,12 @@ Conventions:
 - Release gate: `scripts/publish-content-kit.sh` checks that a section for the current version exists in `CHANGELOG.md` and aborts if missing.
 - Machine-readable public API snapshots live in `api/*.api.md` (verified by `pnpm api:check`).
 
+## [0.7.1] - 2026-12-30
+
+### Fixed
+
+- **`/docx` comment marker click, nested replies, and document-switch reset:** added click handling and wide-mode native `title` stripping for `href`-less `a.comment-marker[id^="comment-ref-"]` nodes (with marker fallback in `highlightCommentInDoc`); updated `CommentPanel` to walk `parentAnchorId` chains to the root comment with cycle protection so nested replies are preserved; cleared previous HTML, revisions, comments, and pagination state immediately when switching documents in `DocxPreview`.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added & Enhanced

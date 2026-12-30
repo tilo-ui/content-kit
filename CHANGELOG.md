@@ -10,6 +10,12 @@
 - 发布门禁：`scripts/publish-content-kit.sh` 校验当前版本段落存在，缺失即中止发布。
 - 公共 API 面的机器可读快照见 `api/*.api.md`（`pnpm api:check` 校验）。
 
+## [0.7.1] - 2026-12-30
+
+### 修复
+
+- **`/docx` 批注标记联动、多级回复与切换清态修复**：支持点击 Docxodus 原生无 `href` 的 `a.comment-marker[id^="comment-ref-"]` 双向联动并纳管宽屏去 `title`（`highlightCommentInDoc` 支持无高亮包裹时回退定位 marker）；`CommentPanel` 沿 `parentAnchorId` 向上追溯根批注并增加环路防护，修复二级及更深批注回复丢失；`DocxPreview` 切换新文档起始立即清空旧修订/批注计数与旧纸面，避免加载期残留。
+
 ## [0.7.0] - 2026-12-30
 
 ### 新增与增强
