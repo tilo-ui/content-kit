@@ -16,6 +16,7 @@ globs: "*"
 - **后端**：`ruff check <files>`、`mypy <files> --config-file mypy.ini`、`pytest <test_file> -v`
 - **前端**：`pnpm lint`、`pnpm typecheck`
 - **TAPD 提交门禁**：PR 前运行 `python3 .agents/skills/cnb-pr-check/scripts/pr_tapd_check.py check-git --base origin/main --head HEAD` 确认无 `status: error`。
+- **真实链路前置验证**：审查前（尤其复审/终审）涉及主链路、跨层契约、配置/存储/权限/编排边界时，必须至少跑通一条不 mock 核心边界的真实链路（真实 ORM / Pydantic / 配置参数 / 权限位 / ASGI 或集成冒烟）并留存真实输出凭据；仅凭 mock 单测全绿不得判定主链路通过，无条件实跑时须显式标注 `待实测` 与阻断原因，纯文档/样式/孤立纯函数改动注明免跑原因。
 
 ## 2. 缺陷修复核销证据要求 (176 / 178 / 210 / 514 复盘)
 

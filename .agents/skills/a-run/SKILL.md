@@ -43,10 +43,14 @@ $ARGUMENTS
    - 涉后端 DTO/API 变更时，同步运行 `tilo-backend-app/backend/generate_openapi.py` 更新契约。
 
 4. **质量门禁、日志排查与 AC 核验**：
-   - **增量静态检查**：仅对本次变更文件执行对应工程的 `ruff check` + `mypy` 或 `pnpm lint` + `pnpm typecheck`。
+   - **增量静态检查与格式检查**：仅对本次变更文件执行对应工程的 `ruff check` + `ruff format --check` + `mypy` 或 `pnpm lint` + `pnpm typecheck`（`admin-frontend` 加 `biome format --error` 变更文件）。
+   - **增量安全与真实链路检查**：
+     - 变更 diff 跑密钥扫描：`python3 scripts/audit/check_secrets_diff.py --working`（无明文凭据；涉及后端路由/鉴权/文件/SQL 时加跑 `python scripts/audit_rules.py --only auth-security --fail-on-new`）。
+     - 涉及主链路、跨层契约、配置/存储/权限/编排边界时，至少跑通 1 条不 mock 核心边界的真实链路并留存输出凭据；无法实跑时显式标注 `待实测` 与阻断原因。
+   - **按需依赖检查**：仅当本次改动涉及 `requirements*.txt` / `pyproject.toml` / `package.json` / `pnpm-lock.yaml` 时，执行 `python3 scripts/audit/check_deps_safety.py --working`（联网环境可加 `--online`）。
    - **测试复跑**：逐字复跑 `plan.md` 与 `tasks.md` 中的测试命令，核实 `collected > 0, passed > 0`（严禁把空收集当作通过）；涉及大模型返回内容的任务，须执行至少 3 次 Live LLM 真实测试验证稳定收敛。
    - **环境日志排查（强制）**：检查 `tilo-backend-app/backend/logs/{env}_{port}/error.log`（或 `tilo-core-engine/logs/...`）、`/var/log/nginx/error.log`、`docker logs law_db_dev` / `law_minio` 与前端控制台，确认无新增未捕获异常、Traceback 或 500/502 报错。
-   - **逐条核验 AC**：对照 `tasks.md` 中的「二、验收清单 (AC)」逐项验证并勾选 `- [x]`；若实现相对原方案有调整，反向同步更新 `spec.md` / `plan.md`，保持文档与代码一致。
+   - **高频问题自检与 AC 核验**：对照 [高频复审问题清单.md](../../notes/checklists/高频复审问题清单.md) 逐项自检，再对照 `tasks.md` 中的「二、验收清单 (AC)」逐项验证并勾选 `- [x]`；若实现相对原方案有调整，反向同步更新 `spec.md` / `plan.md`，保持文档与代码一致。
 
 5. **TAPD 节点回写（只在关键节点写，不逐项任务写）**：
    - 写状态前先 `status-map` + `transition-map`；评论作者与 `--user` 默认取 `TAPD_ACTOR`；每次写入后 `get` 回读，并回显 `.tapd/audit/<workspace>/<YYYY-MM>.jsonl` 路径；`INVALID_TRANSITION` 不得绕过。
