@@ -285,8 +285,8 @@ def sync_remote(repo: str) -> Tuple[bool, str]:
     return False, "无法计算本地与远端 ahead/behind，已中止自动同步"
 
 
-def _load_tapd_checker() -> Optional[Any]:
-    """按需加载 cnb-pr-check 的 check_commit_message；技能缺失（如部分子仓）时返回 None 并跳过。"""
+def _load_tapd_checker() -> Optional[Tuple[Any, Any]]:
+    """按需加载 cnb-pr-check 的 check_commit_message 与 resolve_default_actor；技能缺失时返回 None。"""
     global _TAPD_CHECKER_CACHE
     if _TAPD_CHECKER_CACHE is not _TAPD_CHECKER_UNSET:
         return _TAPD_CHECKER_CACHE
@@ -304,18 +304,25 @@ def _load_tapd_checker() -> Optional[Any]:
         return None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    _TAPD_CHECKER_CACHE = getattr(mod, "check_commit_message", None)
+    checker = getattr(mod, "check_commit_message", None)
+    actor_resolver = getattr(mod, "resolve_default_actor", None)
+    _TAPD_CHECKER_CACHE = (checker, actor_resolver) if checker is not None else None
     return _TAPD_CHECKER_CACHE
 
 
 def validate_tapd_refs(buckets: List[Dict[str, Any]]) -> Tuple[bool, str]:
     """提交前校验各桶 commit_message 的 TAPD 关键字（复用 cnb-pr-check，豁免规则一致）。"""
-    checker = _load_tapd_checker()
-    if checker is None:
+    loaded = _load_tapd_checker()
+    if loaded is None:
         return True, ""
+    checker, actor_resolver = loaded
+    default_actor = actor_resolver() if callable(actor_resolver) else ""
     problems: List[str] = []
     for idx, bucket in enumerate(buckets):
-        ok, _refs, errors = checker(str(bucket.get("commit_message", "")).strip())
+        ok, _refs, errors = checker(
+            str(bucket.get("commit_message", "")).strip(),
+            default_actor,
+        )
         if not ok:
             problems.extend(f"桶 #{idx + 1}: {e}" for e in errors)
     if problems:
